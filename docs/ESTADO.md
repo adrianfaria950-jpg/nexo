@@ -2,17 +2,17 @@
 
 Historial del proyecto: se actualiza al terminar cada tarea.
 
-**Última actualización:** 19-12-2026, 22:35
+**Última actualización:** 19-12-2026, 22:49
 
 ## Tareas
 
 - Tarea 1: buzón del sistema (rama `buzon`, paso 6). Terminada y fusionada (PR #2).
 - Tarea 2: reglas y documentos del sistema (paso 7): `CLAUDE.md`, `AGENTS.md`, `docs/`, `.claude/` (7 revisores y 4
-  skills), `package.json` sin dependencias y 24 pruebas. Esperando a Codex (PR #3).
+  skills), `package.json` sin dependencias y 24 pruebas. Terminada y fusionada (PR #3).
 
 ## Próximo paso
 
-Tarea 3: comprobaciones de GitHub (paso 8 de la guía), con su propuesta.
+Tarea 3: comprobaciones de GitHub (paso 8 de la guía). Propuesta publicada; esperando el "adelante" de Adrian.
 
 ### Revisores por PR
 
