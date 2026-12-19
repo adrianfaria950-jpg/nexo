@@ -7,4 +7,9 @@ responde, se copia su respuesta literal arriba del bloque y la pregunta pasa a R
 
 Lo más nuevo va arriba. Lo antiguo se queda debajo y no se borra.
 
-(Todavía ninguna.)
+## 🤖 Claude Code respondió — 19-12-2026, 22:34 (hora de Madrid) · PASO-7
+
+- **P-001 · ABIERTA** — La skill `cerrar-tarea` copiada exige `scripts/cierre-notas.mjs`, `scripts/despertares.mjs` y
+  `docs/LIMPIEZA.md`, que la guía no manda copiar; y hay que confirmar si en nexo vale "Supervisor por delegación".
+  **A (recomendada):** copiar los dos scripts y LIMPIEZA.md vacío, y mantener la delegación. **B:** copiar, sin
+  delegación. **C:** no copiar nada más y apuntarlo como pendiente. Fuente: Revisión propia del PR #3 (revisor-general).

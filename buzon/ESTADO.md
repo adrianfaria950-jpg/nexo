@@ -11,6 +11,9 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 ## 🤖 PASO-7 (reglas y documentos) — 19-12-2026, 22:20 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
 - PROPUESTA LISTA — esperando el 'adelante' (22:20): [buzon/PROPUESTAS/paso-7.md](PROPUESTAS/paso-7.md), también en el [PR #3](https://github.com/adrianfaria950-jpg/nexo/pull/3) (borrador, rama claude/project-thread-z3fdzs-paso7).
+- RECIBIDO (22:27): "adelante PASO-7, con las dos recomendaciones: copia los 7 revisores y el script test:resumen. En un solo PR." de Adrian.
+- PR (22:34): commits adadcba y b7d51a8 en el PR #3 (borrador). `npm test` 6 de 6. Revisión: revisor-general (P0 0 / P1 1 / P2 4 / P3 6); corregidos los P2 y P3 de texto y la prueba que faltaba.
+- PREGUNTA (22:34): P-001 en `buzon/PREGUNTAS.md` y en el PR #3 (scripts del cierre y delegación del supervisor). Lo decide solo Adrian.
 
 ## 🤖 PASO-6 (buzón) — 19-12-2026, 22:16 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
