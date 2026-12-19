@@ -173,5 +173,6 @@ Contador de minutos, aviso al 70 % y `timeout-minutes`: `docs/reglas/MODELOS-Y-M
 
 - `docs/` — plan, estado, decisiones y registro de errores; `docs/reglas/`, el detalle de las reglas.
 - `tests/` — pruebas (archivos `*.test.mjs`).
-- `scripts/` — `resumen-pruebas.mjs` (lo usa `npm run test:resumen`).
+- `scripts/` — `resumen-pruebas.mjs` (lo usa `npm run test:resumen`), `cierre-notas.mjs` y `despertares.mjs` (los usa la
+  skill `/cerrar-tarea`).
 - `.claude/` — los revisores (`agents/`) y las skills (`skills/`) del sistema.
