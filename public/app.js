@@ -347,7 +347,8 @@ async function pintarVista() {
     principal.replaceChildren(contenido);
     contenido.dispatchEvent(new Event('montada'));
   } catch (err) {
-    if (err.estado === 401) return;
+    // Un error de una vista que ya no se está viendo tampoco se pinta (taparía la vista actual).
+    if (err.estado === 401 || turno !== pintarVista.turno) return;
     principal.replaceChildren(el('div', { class: 'tarjeta vacio' }, el('p', { text: err.message }),
       el('button', { type: 'button', class: 'btn', text: 'Reintentar', on: { click: pintarVista } })));
   }
@@ -484,13 +485,21 @@ async function vistaTransacciones() {
   const exportar = el('a', { class: 'btn', download: '', on: { click: () => avisar('Descargando el CSV con las transacciones filtradas.') } }, icono('descargar'), 'Exportar CSV');
 
   /** Pide la lista y repinta SOLO la lista (los filtros y el buscador no se tocan, así no se pierde lo que se escribe). */
-  async function pintarLista() {
+  async function pintarLista(inicial = false) {
     const turno = (pintarLista.turno = (pintarLista.turno || 0) + 1);
-    let datos = await api('GET', `transacciones?${parametrosFiltros()}`);
-    const paginas = Math.max(1, Math.ceil(datos.total / datos.por_pagina));
-    if (datos.pagina > paginas) { // p. ej., tras borrar la última de la última página
-      f.pagina = paginas;
+    let datos;
+    let paginas;
+    try {
       datos = await api('GET', `transacciones?${parametrosFiltros()}`);
+      paginas = Math.max(1, Math.ceil(datos.total / datos.por_pagina));
+      if (datos.pagina > paginas) { // p. ej., tras borrar la última de la última página
+        f.pagina = paginas;
+        datos = await api('GET', `transacciones?${parametrosFiltros()}`);
+      }
+    } catch (err) {
+      // El error de una búsqueda vieja, o de cuando ya se ha salido de Transacciones, no se avisa.
+      if (!inicial && (turno !== pintarLista.turno || !document.contains(exportar))) return; // la 1.ª carga la gestiona pintarVista
+      throw err;
     }
     if (turno !== pintarLista.turno) return; // llegó una respuesta más nueva
     const paramsCsv = parametrosFiltros();
@@ -540,7 +549,7 @@ async function vistaTransacciones() {
     el('div', { class: 'filtros-mas' }, entradaFecha('Desde', 'desde'), entradaFecha('Hasta', 'hasta'), entradaImporte('Importe mínimo (€)', 'min'), entradaImporte('Importe máximo (€)', 'max')),
     quitarFiltros);
 
-  await pintarLista();
+  await pintarLista(true);
   return el('div', {}, cabecera('Transacciones', 'Historial completo, con buscador y filtros.', exportar, botonNueva()), filtros, zonaLista);
 }
 
@@ -609,17 +618,23 @@ function formTransaccion(t = null) {
 // ---------- Presupuestos ----------
 
 function filaPresupuesto(p) {
-  const estadoBarra = p.porcentaje >= 100 ? 'nivel-pasado' : p.porcentaje >= 80 ? 'nivel-alerta' : 'nivel-ok';
-  const textoEstado = p.porcentaje >= 100 ? (p.gastado_cent > p.limite_cent ? 'Superado' : 'Agotado') : p.porcentaje >= 80 ? 'Cerca del límite' : 'En orden';
+  // El estado sale de los importes exactos (en céntimos): el porcentaje está redondeado y solo es para enseñarlo
+  // (con 99,50 € de 100 € diría 100 % y "Agotado" aunque quedan 0,50 €).
+  const agotado = p.gastado_cent >= p.limite_cent;
+  const cerca = p.gastado_cent * 100 >= p.limite_cent * 80;
+  const estadoBarra = agotado ? 'nivel-pasado' : cerca ? 'nivel-alerta' : 'nivel-ok';
+  const textoEstado = agotado ? (p.gastado_cent > p.limite_cent ? 'Superado' : 'Agotado') : cerca ? 'Cerca del límite' : 'En orden';
+  // Lo que se enseña no puede decir 100 % mientras queda dinero.
+  const pct = agotado ? p.porcentaje : Math.min(99, p.porcentaje);
   return el('div', { class: 'presu' },
     el('div', { class: 'presu-cab' },
       el('span', { class: 'nombre' }, el('span', { class: 'punto-color', style: { background: p.color } }), el('span', { text: p.categoria })),
       el('span', { class: `etiqueta ${estadoBarra}`, text: textoEstado })),
     el('div', { class: `barra ${estadoBarra}`, role: 'progressbar', 'aria-label': `Presupuesto de ${p.categoria}`,
-      'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.min(100, p.porcentaje)), 'aria-valuetext': `${p.porcentaje} % gastado` },
-    el('i', { style: { width: `${Math.min(100, p.porcentaje)}%` } })),
+      'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.min(100, pct)), 'aria-valuetext': `${pct} % gastado` },
+    el('i', { style: { width: `${Math.min(100, pct)}%` } })),
     el('div', { class: 'presu-pie' },
-      el('span', { text: `${fmt.euros(p.gastado_cent)} de ${fmt.euros(p.limite_cent)} (${p.porcentaje.toLocaleString('es-ES')} %)` }),
+      el('span', { text: `${fmt.euros(p.gastado_cent)} de ${fmt.euros(p.limite_cent)} (${pct.toLocaleString('es-ES')} %)` }),
       el('span', { class: p.restante_cent < 0 ? 'negativo' : '', text: p.restante_cent < 0 ? `Te has pasado ${fmt.euros(-p.restante_cent)}` : `Quedan ${fmt.euros(p.restante_cent)}` })));
 }
 
@@ -701,9 +716,10 @@ async function vistaObjetivos() {
       c.setAttribute('cx', '37'); c.setAttribute('cy', '37'); c.setAttribute('r', String(radio));
       c.setAttribute('fill', 'none'); c.setAttribute('stroke', color); c.setAttribute('stroke-width', '8'); c.setAttribute('stroke-linecap', 'round');
     }
-    arco.setAttribute('stroke-dasharray', `${(vuelta * o.porcentaje) / 100} ${vuelta}`);
-    anillo.append(fondo, arco);
     const completado = o.ahorrado_cent >= o.meta_cent;
+    const pct = completado ? o.porcentaje : Math.min(99, o.porcentaje); // no dice 100 % mientras falta algo
+    arco.setAttribute('stroke-dasharray', `${(vuelta * pct) / 100} ${vuelta}`);
+    anillo.append(fondo, arco);
     let plazo = null;
     if (o.fecha_limite && !completado) {
       const dias = Math.ceil((Date.parse(`${o.fecha_limite}T00:00:00Z`) - Date.parse(`${hoy()}T00:00:00Z`)) / 86_400_000);
@@ -712,8 +728,8 @@ async function vistaObjetivos() {
     }
     return el('article', { class: 'tarjeta objetivo' },
       el('div', { class: 'objetivo-cab' },
-        el('div', { class: 'anillo', role: 'progressbar', 'aria-label': `Progreso de ${o.nombre}`, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(o.porcentaje) },
-          anillo, el('span', { text: `${o.porcentaje} %` })),
+        el('div', { class: 'anillo', role: 'progressbar', 'aria-label': `Progreso de ${o.nombre}`, 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) },
+          anillo, el('span', { text: `${pct} %` })),
         el('div', { style: { minWidth: '0' } }, el('h3', { text: o.nombre }), el('div', { class: 'meta', text: `Meta: ${fmt.euros(o.meta_cent)}` }),
           completado ? el('div', { class: 'completado', text: '¡Objetivo conseguido!' }) : plazo ? el('div', { class: 'meta', text: plazo }) : null)),
       el('div', { class: 'objetivo-cifras' },

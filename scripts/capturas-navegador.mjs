@@ -201,6 +201,54 @@ try {
   await pagina.getByText('Aportación apuntada.').waitFor();
   comprobar(await pagina.locator('.objetivo', { hasText: 'Viaje de verano' }).getByText('500,00').first().isVisible(), 'aportar a un objetivo sube lo ahorrado');
   await pagina.screenshot({ path: join(salida, 'ordenador-objetivos.png'), fullPage: true });
+
+  // Presupuesto al 99,5 % (aviso de Codex): el porcentaje redondeado dice 100 %, pero no está agotado (quedan 0,50 €).
+  await pagina.evaluate(async () => {
+    const llamar = (metodo, ruta, datos) => fetch(`/api/${ruta}`, { method: metodo, headers: { 'X-Nexo': '1', 'Content-Type': 'application/json' }, body: datos && JSON.stringify(datos) }).then((r) => r.json());
+    const { categoria } = await llamar('POST', 'categorias', { nombre: 'Prueba de límite', tipo: 'gasto', color: '#888888' });
+    const hoy = new Date();
+    const mes = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+    await llamar('PUT', 'presupuestos', { mes, categoria_id: categoria.id, limite: '100' });
+    await llamar('POST', 'transacciones', { tipo: 'gasto', importe: '99,50', fecha: `${mes}-01`, categoria_id: categoria.id, descripcion: 'Casi todo' });
+  });
+  await pagina.getByRole('link', { name: 'Presupuestos' }).first().click();
+  const presu = pagina.locator('.presu', { hasText: 'Prueba de límite' });
+  await presu.waitFor();
+  comprobar(await presu.getByText('Cerca del límite').isVisible() && await presu.getByText('Agotado').count() === 0 && await presu.getByText('(99 %)').isVisible(),
+    'un presupuesto gastado al 99,5 % sale "Cerca del límite" y 99 %, no "Agotado" ni 100 %');
+  await pagina.evaluate(() => fetch('/api/objetivos', { method: 'POST', headers: { 'X-Nexo': '1', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nombre: 'Casi lleno', meta: '100', ahorrado: '99,50', color: '#888888' }) }));
+  await pagina.getByRole('link', { name: 'Objetivos' }).first().click();
+  const casi = pagina.locator('.objetivo', { hasText: 'Casi lleno' });
+  await casi.waitFor();
+  comprobar(await casi.locator('.anillo span').textContent() === '99 %' && await casi.getByText('¡Objetivo conseguido!').count() === 0,
+    'un objetivo al 99,5 % sale 99 % y no "conseguido"');
+
+  // Error tardío de una vista que ya no se ve (aviso de Codex): Transacciones tarda y falla después de volver al Panel.
+  await pagina.getByRole('link', { name: 'Panel' }).first().click();
+  await pagina.locator('.grafico svg').waitFor();
+  await pagina.route(/\/api\/transacciones\?/, async (ruta) => { await new Promise((r) => setTimeout(r, 1200)); await ruta.abort(); });
+  esperadoSinRed = true;
+  await pagina.getByRole('link', { name: 'Transacciones' }).first().click();
+  await pagina.waitForTimeout(200);
+  await pagina.goBack();
+  await pagina.waitForTimeout(2000);
+  comprobar(await pagina.locator('.grafico svg').first().isVisible() && await pagina.getByText('No hay conexión con el servidor').count() === 0,
+    'el error de una vista que ya no se ve no tapa el Panel');
+  await pagina.unroute(/\/api\/transacciones\?/);
+
+  // Búsqueda lenta que falla cuando ya se ha vuelto al Panel: no sale un aviso de error de una pantalla que ya no se ve.
+  await pagina.getByRole('link', { name: 'Transacciones' }).first().click();
+  await pagina.getByLabel('Buscar').waitFor();
+  await pagina.route(/\/api\/transacciones\?.*q=/, async (ruta) => { await new Promise((r) => setTimeout(r, 1500)); await ruta.abort(); });
+  await pagina.getByLabel('Buscar').fill('luz');
+  await pagina.waitForTimeout(500); // ya ha salido la búsqueda (espera de 300 ms al escribir)
+  await pagina.getByRole('link', { name: 'Panel' }).first().click();
+  await pagina.waitForTimeout(2000);
+  comprobar(await pagina.locator('#avisos').getByText('No hay conexión con el servidor').count() === 0,
+    'el error de una búsqueda de Transacciones que llega con el Panel abierto no sale como aviso');
+  await pagina.unroute(/\/api\/transacciones\?.*q=/);
+  esperadoSinRed = false;
   await pagina.getByRole('link', { name: 'Categorías' }).first().click();
   await pagina.getByRole('heading', { name: 'Categorías', exact: true }).waitFor();
   await pagina.screenshot({ path: join(salida, 'ordenador-categorias.png'), fullPage: true });
