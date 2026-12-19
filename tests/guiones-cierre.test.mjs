@@ -41,3 +41,66 @@ test('despertares: un ID ya procesado no se repite (sale 1)', () => {
   const registro = '- 19-12-2026, 17:20 · REVISION · ID: A-1 · APLICADO\n';
   assert.equal(conArchivo(registro, 'despertares.mjs', ['--id', 'A-1']).status, 1);
 });
+
+// --- Salidas de "no se puede comprobar" (2): los dos guiones fallan cerrados.
+
+test('cierre-notas: sin nota LISTO no se puede comprobar (sale 2)', () => {
+  const notas = '- [x] 19-12-2026, 12:30 · EMPEZAR: inicio → pasada a docs/ESTADO.md\n';
+  assert.equal(conArchivo(notas, 'cierre-notas.mjs', []).status, 2);
+});
+
+test('cierre-notas: una línea con formato raro sale 2', () => {
+  const notas = '- [x] 19-12-2026, 12:30 · EMPEZAR: inicio → pasada a docs/ESTADO.md\n'
+    + 'texto suelto\n'
+    + '- [x] 19-12-2026, 13:00 · LISTO: fin → pasada a docs/ESTADO.md\n';
+  assert.equal(conArchivo(notas, 'cierre-notas.mjs', []).status, 2);
+});
+
+test('despertares: una línea con formato raro sale 2', () => {
+  assert.equal(conArchivo('texto suelto\n', 'despertares.mjs', ['--id', 'A-1']).status, 2);
+});
+
+// --- Límites y bloqueos de despertares (función decidir, la misma que usa el guion).
+const { decidir, LIMITES } = await import('../scripts/despertares.mjs');
+const linea = (id, resultado) => ({ origen: 'REVISION', id: id.toLowerCase(), resultado });
+
+test('despertares: con un BLOQUEADO en el registro sale 3', () => {
+  assert.equal(decidir([linea('A-1', 'BLOQUEADO')], { id: 'A-2' }).codigo, 3);
+});
+
+test('despertares: un ID EN-CURSO no se procesa otra vez (1), tampoco tras un duplicado IGNORADO', () => {
+  assert.equal(decidir([linea('A-1', 'EN-CURSO')], { id: 'A-1' }).codigo, 1);
+  assert.equal(decidir([linea('A-1', 'EN-CURSO'), linea('A-1', 'IGNORADO')], { id: 'A-1' }).codigo, 1);
+});
+
+test('despertares: un EN-CURSO cortado y apuntado como FALLO se puede reintentar (0)', () => {
+  assert.equal(decidir([linea('A-1', 'EN-CURSO'), linea('A-1', 'FALLO')], { id: 'A-1' }).codigo, 0);
+});
+
+test('despertares: al llegar al máximo de reactivaciones sale 3 (una antes, 0)', () => {
+  const antes = Array.from({ length: LIMITES.reactivaciones - 1 }, (_, i) => linea(`R-${i}`, 'APLICADO'));
+  assert.equal(decidir(antes, { id: 'NUEVO' }).codigo, 0);
+  assert.equal(decidir([...antes, linea('R-x', 'APLICADO')], { id: 'NUEVO' }).codigo, 3);
+});
+
+test('despertares: al llegar al máximo de intentos de un ID sale 3 (uno antes, 0)', () => {
+  const fallos = Array.from({ length: LIMITES.intentosPorId - 1 }, () => linea('A-1', 'FALLO'));
+  assert.equal(decidir(fallos, { id: 'A-1' }).codigo, 0);
+  assert.equal(decidir([...fallos, linea('A-1', 'FALLO')], { id: 'A-1' }).codigo, 3);
+});
+
+test('despertares: al llegar al máximo de cambios sale 3 (uno antes, 0)', () => {
+  const cambios = Array.from({ length: LIMITES.cambios - 1 }, (_, i) => linea(`C-${i}`, 'CAMBIO'));
+  assert.equal(decidir(cambios, { id: 'NUEVO', cambios: true, rondas: 0 }).codigo, 0);
+  assert.equal(decidir([...cambios, linea('C-x', 'CAMBIO')], { id: 'NUEVO', cambios: true, rondas: 0 }).codigo, 3);
+});
+
+test('despertares: con el máximo de rondas de Codex, un cambio sale 3 (una antes, 0); sin cambios no cuenta', () => {
+  assert.equal(decidir([], { id: 'NUEVO', cambios: true, rondas: LIMITES.rondas - 1 }).codigo, 0);
+  assert.equal(decidir([], { id: 'NUEVO', cambios: true, rondas: LIMITES.rondas }).codigo, 3);
+  assert.equal(decidir([], { id: 'NUEVO' }).codigo, 0);
+});
+
+test('despertares: los límites son los de la regla (10 reactivaciones, 3 cambios, 3 rondas, 2 intentos)', () => {
+  assert.deepEqual(LIMITES, { reactivaciones: 10, cambios: 3, rondas: 3, intentosPorId: 2 });
+});
