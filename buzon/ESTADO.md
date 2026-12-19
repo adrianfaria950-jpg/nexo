@@ -8,6 +8,11 @@ Lo más nuevo va arriba. Lo antiguo se mueve al archivo, entero, y no se borra.
 
 Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-ARCHIVO.md), enteras y sin borrar nada. Aquí solo quedan los avisos, las tareas abiertas y las de un PR que sigue abierto.
 
+## 🤖 PASO-8 (comprobaciones de GitHub) — 19-12-2026, 22:49 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
+
+- RECIBIDO (22:52): "adelante" del paso 8 de Adrian en el chat del proyecto: un solo PR, sin preguntar la lista.
+- PR (22:55): [PR #4](https://github.com/adrianfaria950-jpg/nexo/pull/4), commits 5eaecf7 y 8fe276f, `npm test` 51 de 51, pasado a listo. Revisión: revisor-general (P0 0 / P1 1 / P2 2 / P3 3) + especialista-seguridad (P0 0 / P1 1 / P2 1 / P3 3). PREGUNTA a Adrian en el hilo: "APROBADO EJECUCIÓN" para Gitleaks ([R-TERCEROS]). Esperando "Pruebas" y Codex.
+
 ## 🤖 PASO-7 (reglas y documentos) — 19-12-2026, 22:20 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
 - PROPUESTA LISTA — esperando el 'adelante' (22:20): [buzon/PROPUESTAS/paso-7.md](PROPUESTAS/paso-7.md), también en el [PR #3](https://github.com/adrianfaria950-jpg/nexo/pull/3) (borrador, rama claude/project-thread-z3fdzs-paso7).
@@ -19,6 +24,7 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 - Codex ronda 1 (22:40, sobre 7b33d2f): 2 P1 (registrar el error en docs/ERRORES.md; pruebas de los límites de despertares). Corregidos en d996a09 y 42da65b, `npm test` 22 de 22, revisados por revisor-general (P0 0 / P1 0, 4 P3). Pedida la ronda 2.
 - Codex ronda 2 (22:44, sobre 42da65b): 2 P2. Corregido el de los enlaces simbólicos en los guiones (2a002e3); el de cambios y rondas de despertares va a docs/LIMPIEZA.md (viene de las plantillas; avisado el coordinador). Detalles en 5e8dbc0. `npm test` 24 de 24. Revisión de la corrección: revisor-general (P0 0 / P1 0 / P2 0 / P3 3). Pedida la ronda 3 (la última).
 - TERMINADO (22:45): Codex ronda 3 sobre 5e8dbc0 sin avisos (3 de 3 rondas). `npm test` 24 de 24. nexo aún no tiene workflows (paso 8): no hay CI que esperar. B1 sin instrucciones del supervisor. Revisión: revisor-general ×2 (P0 0 / P1 1 / P2 4 / P3 6; luego P0 0 / P1 0 / P2 0 / P3 5); sin especialistas. Lo fusiona Adrian. [TERMINADO en el PR](https://github.com/adrianfaria950-jpg/nexo/pull/3#issuecomment-7875263024).
+- FUSIONADO (22:48): Adrian fusiona el PR #3.
 
 ## 🤖 PASO-6 (buzón) — 19-12-2026, 22:16 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
