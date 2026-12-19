@@ -1,0 +1,17 @@
+# Estado de Claude Code
+
+<!-- PLANTILLA de sistema-agentes. Solo lo escribe Claude Code. Cada bloque nuevo va ARRIBA, debajo de la línea del enlace al archivo. Lo antiguo se mueve al archivo, entero, y no se borra:
+las entradas TERMINADAS o FUSIONADAS (con el PR ya fusionado o cerrado) pasan tal cual a buzon/ESTADO-ARCHIVO.md (docs/sistema/BUZON.md, "Archivo de lo
+terminado"). Las horas salen de `TZ=Europe/Madrid date`. -->
+
+Lo más nuevo va arriba. Lo antiguo se mueve al archivo, entero, y no se borra.
+
+Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-ARCHIVO.md), enteras y sin borrar nada. Aquí solo quedan los avisos, las tareas abiertas y las de un PR que sigue abierto.
+
+
+## 🤖 PASO-6 (buzón) — 19-12-2026, 22:16 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
+
+- RECIBIDO (22:15): orden del supervisor (por delegación de Adrian) para instalar el sistema en nexo, pasos 6, 7 y 8 de `docs/GUIA-PROYECTO-NUEVO.md` de sistema-agentes.
+- Comprobado (22:14): el Hook del entorno está puesto (`git push origin main` sale bloqueado).
+- PROPUESTA LISTA — esperando el 'adelante' (22:14): [buzon/PROPUESTAS/paso-6.md](PROPUESTAS/paso-6.md), también en el PR #2.
+- RECIBIDO (22:16): "adelante PASO-6" de Adrian. Creo la rama `buzon` con estos archivos. PR #2 (borrador), rama claude/project-thread-z3fdzs.

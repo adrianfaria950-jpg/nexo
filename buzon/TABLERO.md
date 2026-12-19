@@ -1,0 +1,20 @@
+# Tablero de hilos
+
+<!-- PLANTILLA de sistema-agentes (tarea SA-006). Va en la rama "buzon" (buzon/TABLERO.md). Explicación en
+docs/sistema/HILOS.md ("Varios hilos a la vez"). -->
+
+Una línea por hilo. Cada hilo cambia **solo su línea** (la añade al recibir la tarea y la actualiza en cada paso). El
+detalle de cada paso va en `buzon/ESTADO.md`. Las horas salen de `TZ=Europe/Madrid date`.
+
+- **Estado** (B1, vocabulario fijo del PR): PROPUESTA, EN CURSO, CAMBIOS SOLICITADOS, ESPERANDO CI/CODEX, LISTO, BLOQUEADO o FUSIONADO. Pasa a CAMBIOS SOLICITADOS el hilo que, al releer,
+  encuentra instrucciones del supervisor sin confirmar (o el coordinador, si se las traslada); TERMINADO del buzón
+  equivale a LISTO. En el buzón siguen RECIBIDO, PROPUESTA LISTA, PR, REACTIVADO, TERMINADO y BLOQUEADO.
+- **Archivos que toca:** los de su propuesta. Dos hilos van a la vez solo si estas listas no se cruzan (los documentos
+  comunes `docs/PLAN.md`, `docs/ESTADO.md`, `docs/DECISIONES.md` y `docs/INVENTARIO.md` no cuentan: cada hilo cambia
+  solo las líneas de su tarea).
+- Si el push choca con el de otro hilo: `git -C ../buzon pull --rebase origin buzon` y otra vez
+  `git -C ../buzon push origin buzon`. Nunca push forzado.
+
+| Tarea | Rama | Archivos que toca | Estado | PR | Hora |
+| ----- | ---- | ----------------- | ------ | -- | ---- |
+| PASO-6 | `buzon` y claude/project-thread-z3fdzs | `buzon/*`, `README.md` | EN CURSO | #2 | 19-12-2026, 22:16 |
