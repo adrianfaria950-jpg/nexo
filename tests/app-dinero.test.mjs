@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aCentimos, centimosATexto, esFecha, esMes, sumarMeses, ultimosMeses, celdaCsv, transaccionesACsv, porcentaje,
+  aCentimos, aCentimosOCero, textoPlano, centimosATexto, esFecha, esMes, sumarMeses, ultimosMeses, celdaCsv, transaccionesACsv, porcentaje,
 } from '../app/dinero.mjs';
 
 test('aCentimos acepta importes con coma o punto y los pasa a céntimos exactos', () => {
@@ -70,4 +70,29 @@ test('porcentaje no divide entre cero', () => {
   assert.equal(porcentaje(50, 0), 0);
   assert.equal(porcentaje(1, 3), 33);
   assert.equal(porcentaje(150, 100), 150);
+});
+
+test('límites de años, de importe y del filtro de fórmulas', () => {
+  assert.equal(esFecha('2201-01-01'), false);
+  assert.equal(esFecha('1899-12-31'), false);
+  assert.equal(esFecha('2200-12-31'), true);
+  assert.equal(esMes('2201-01'), false);
+  assert.equal(esMes('1899-12'), false);
+  assert.equal(aCentimos('999999999,99'), 99_999_999_999);
+  assert.equal(aCentimos('1000000000'), null);
+  assert.equal(celdaCsv('\t=cmd'), "'\t=cmd");
+  assert.equal(celdaCsv('\r=cmd'), `"'\r=cmd"`);
+});
+
+test('aCentimosOCero acepta el cero escrito de cualquier forma y rechaza lo no válido', () => {
+  for (const cero of [null, undefined, '', '0', '0,00', '0.0', ' 0 ', 0]) assert.equal(aCentimosOCero(cero), 0, String(cero));
+  assert.equal(aCentimosOCero('12,5'), 1250);
+  assert.equal(aCentimosOCero('-1'), null);
+  assert.equal(aCentimosOCero('abc'), null);
+});
+
+test('textoPlano quita tildes y mayúsculas, también Ñ y vocales con tilde', () => {
+  assert.equal(textoPlano('ÓPTICA Ñandú'), 'optica nandu');
+  assert.equal(textoPlano('Alimentación'), 'alimentacion');
+  assert.equal(textoPlano(null), '');
 });

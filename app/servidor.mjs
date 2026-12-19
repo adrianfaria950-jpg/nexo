@@ -8,7 +8,7 @@ import {
   hashClave, comprobarClave, HASH_FALSO, nuevoToken, huellaToken, leerCookies,
 } from './seguridad.mjs';
 import {
-  aCentimos, esFecha, esMes, mesDe, sumarMeses, ultimosMeses, transaccionesACsv, porcentaje,
+  aCentimos, aCentimosOCero, esFecha, esMes, mesDe, sumarMeses, ultimosMeses, transaccionesACsv, porcentaje, textoPlano,
 } from './dinero.mjs';
 
 export const COOKIE = 'nexo_sesion';
@@ -84,7 +84,10 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
   const archivos = leerPublicos(publico);
   const c = consultas(bd);
 
+
   const servidor = createServer(async (peticion, respuesta) => {
+    // Con HTTPS (cookie segura), el navegador recuerda que solo debe entrar por HTTPS (HSTS).
+    if (cookieSegura) respuesta.setHeader('Strict-Transport-Security', 'max-age=31536000');
     try {
       const url = new URL(peticion.url ?? '/', 'http://nexo.local');
       if (url.pathname.startsWith('/api/')) {
@@ -128,8 +131,9 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
   /** IP del cliente (para limitar los intentos de entrar). */
   function ipDe(pet) {
     if (detrasDeProxy) {
-      const xff = String(pet.headers['x-forwarded-for'] ?? '').split(',')[0].trim();
-      if (xff) return xff.slice(0, 64);
+      // El ÚLTIMO valor lo pone el proxy de confianza; los anteriores los puede inventar quien hace la petición.
+      const xff = String(pet.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+      if (xff.length) return xff[xff.length - 1].slice(0, 64);
     }
     return pet.socket.remoteAddress ?? 'desconocida';
   }
@@ -175,6 +179,7 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
 
   /** Apunta un intento (fallido o una cuenta nueva) para esa clave. */
   function apuntarIntento(clave) {
+    c.intentosViejos.run(ahora() - VENTANA_FALLOS_MS); // la tabla no crece sin fin
     const fila = c.intentoLeer.get(clave);
     if (!fila || ahora() - fila.desde > VENTANA_FALLOS_MS) c.intentoNuevo.run(clave, ahora());
     else c.intentoSumar.run(clave);
@@ -357,7 +362,10 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
     const clave = leerClave(cuerpo.clave);
     const claveIp = `registro:${ipDe(pet)}`;
     if (bloqueado(claveIp, MAX_REGISTROS)) throw new ErrorHttp(429, 'Demasiadas cuentas nuevas desde aquí. Espera 15 minutos.');
-    if (c.usuarioPorEmail.get(email)) throw new ErrorHttp(409, 'Ya hay una cuenta con ese correo. Prueba a entrar.');
+    if (c.usuarioPorEmail.get(email)) {
+      apuntarIntento(claveIp); // también cuenta: así no se pueden probar correos sin límite
+      throw new ErrorHttp(409, 'Ya hay una cuenta con ese correo. Prueba a entrar.');
+    }
     const hash = hashClave(clave);
     const usuarioId = enTransaccion(bd, () => {
       const r = c.usuarioNuevo.run(email, nombre, hash);
@@ -406,8 +414,8 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
     else if (categoria) { const cid = aId(categoria); if (cid === null) throw new ErrorHttp(400, 'La categoría no es válida.'); donde.push('t.categoria_id = ?'); valores.push(cid); }
     const q = (p.get('q') ?? '').trim().slice(0, 100);
     if (q) {
-      const patron = `%${q.toLowerCase().replace(/[\\%_]/g, (m) => '\\' + m)}%`;
-      donde.push(`(lower(t.descripcion) LIKE ? ESCAPE '\\' OR t.categoria_id IN (SELECT id FROM categorias WHERE usuario_id = ? AND lower(nombre) LIKE ? ESCAPE '\\'))`);
+      const patron = `%${textoPlano(q).replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+      donde.push(`(plano(t.descripcion) LIKE ? ESCAPE '\\' OR t.categoria_id IN (SELECT id FROM categorias WHERE usuario_id = ? AND plano(nombre) LIKE ? ESCAPE '\\'))`);
       valores.push(patron, uid, patron);
     }
     const min = p.get('min');
@@ -467,12 +475,8 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
     const nombre = texto(cuerpo.nombre, 'El nombre', 1, 60);
     const meta = aCentimos(cuerpo.meta);
     if (meta === null) throw new ErrorHttp(400, 'La meta tiene que ser un importe mayor que 0.');
-    let ahorrado = 0;
-    if (cuerpo.ahorrado !== undefined && cuerpo.ahorrado !== null && String(cuerpo.ahorrado).trim() !== '' &&
-        String(cuerpo.ahorrado).trim() !== '0') {
-      ahorrado = aCentimos(cuerpo.ahorrado);
-      if (ahorrado === null) throw new ErrorHttp(400, 'Lo ahorrado tiene que ser un importe válido (o 0).');
-    }
+    const ahorrado = aCentimosOCero(cuerpo.ahorrado);
+    if (ahorrado === null) throw new ErrorHttp(400, 'Lo ahorrado tiene que ser un importe válido (o 0).');
     let fecha = null;
     if (cuerpo.fecha_limite) {
       if (!esFecha(cuerpo.fecha_limite)) throw new ErrorHttp(400, 'La fecha límite no es válida.');
@@ -565,6 +569,7 @@ function consultas(bd) {
     intentoNuevo: p('INSERT OR REPLACE INTO intentos_entrada (clave, fallos, desde) VALUES (?, 1, ?)'),
     intentoSumar: p('UPDATE intentos_entrada SET fallos = fallos + 1 WHERE clave = ?'),
     intentoBorrar: p('DELETE FROM intentos_entrada WHERE clave = ?'),
+    intentosViejos: p('DELETE FROM intentos_entrada WHERE desde < ?'),
 
     categorias: p('SELECT id, nombre, tipo, color FROM categorias WHERE usuario_id = ? ORDER BY tipo DESC, nombre COLLATE NOCASE'),
     categoria: p('SELECT id, nombre, tipo, color FROM categorias WHERE id = ? AND usuario_id = ?'),

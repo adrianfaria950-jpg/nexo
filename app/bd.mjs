@@ -4,6 +4,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { textoPlano } from './dinero.mjs';
 
 const ESQUEMA = `
 PRAGMA foreign_keys = ON;
@@ -88,6 +89,8 @@ export function abrirBd(ruta) {
   const bd = new DatabaseSync(ruta);
   if (ruta !== ':memory:') bd.exec('PRAGMA journal_mode = WAL;');
   bd.exec(ESQUEMA);
+  // plano(texto): sin tildes y en minúsculas, también con Ñ y vocales con tilde (el lower() de SQLite solo sabe ASCII).
+  bd.function('plano', { deterministic: true }, (t) => textoPlano(t));
   return bd;
 }
 

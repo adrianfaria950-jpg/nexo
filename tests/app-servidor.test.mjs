@@ -452,3 +452,88 @@ test('peticiones raras: JSON roto, cuerpo enorme, ids no válidos y rutas que no
   const cookieFalsa = await fetch(`${base}/api/resumen`, { headers: { Cookie: `${COOKIE}=inventada` } });
   assert.equal(cookieFalsa.status, 401);
 });
+
+test('objetivos con 0 € ahorrados: se crean y se editan aunque el formulario envíe "0,00"', async () => {
+  const c = await nuevoUsuario();
+  const o = (await c.pedir('POST', '/api/objetivos', { nombre: 'Sin ahorro', meta: '300', ahorrado: '0,00' })).cuerpo.objetivo;
+  assert.equal(o.ahorrado_cent, 0);
+  const editado = await c.pedir('PUT', `/api/objetivos/${o.id}`, { nombre: 'Sin ahorro', meta: '300,00', ahorrado: '0,00', fecha_limite: null, color: '#6366f1' });
+  assert.equal(editado.estado, 200, JSON.stringify(editado.cuerpo));
+  assert.equal((await c.pedir('PUT', `/api/objetivos/${o.id}`, { nombre: 'X', meta: '300', ahorrado: '-1' })).estado, 400);
+});
+
+test('retirar de un objetivo: justo todo deja 0; un céntimo más da error', async () => {
+  const c = await nuevoUsuario();
+  const o = (await c.pedir('POST', '/api/objetivos', { nombre: 'Hucha', meta: '100', ahorrado: '20' })).cuerpo.objetivo;
+  assert.equal((await c.pedir('POST', `/api/objetivos/${o.id}/aportar`, { importe: '20,01', retirar: true })).estado, 400);
+  const r = await c.pedir('POST', `/api/objetivos/${o.id}/aportar`, { importe: '20', retirar: true });
+  assert.equal(r.estado, 200);
+  assert.equal(r.cuerpo.objetivo.ahorrado_cent, 0);
+  assert.equal((await c.pedir('POST', `/api/objetivos/${o.id}/aportar`, { importe: '0,01', retirar: true })).estado, 400);
+});
+
+test('evolución: el saldo del primer mes incluye lo anterior a la ventana', async () => {
+  const c = await nuevoUsuario();
+  await c.pedir('POST', '/api/transacciones', { tipo: 'ingreso', importe: '1000', fecha: '2026-01-31' });
+  await c.pedir('POST', '/api/transacciones', { tipo: 'gasto', importe: '20', fecha: '2026-12-01' });
+  const meses = (await c.pedir('GET', '/api/evolucion?mes=2026-12&meses=3')).cuerpo.meses;
+  assert.deepEqual(meses.map((m) => m.saldo_cent), [100000, 100000, 98000]);
+});
+
+test('tasa de ahorro: se redondea al entero más cercano y puede ser negativa', async () => {
+  const c = await nuevoUsuario();
+  await c.pedir('POST', '/api/transacciones', { tipo: 'ingreso', importe: '300', fecha: '2026-08-01' });
+  await c.pedir('POST', '/api/transacciones', { tipo: 'gasto', importe: '100', fecha: '2026-08-02' });
+  assert.equal((await c.pedir('GET', '/api/resumen?mes=2026-08')).cuerpo.tasa_ahorro, 67);
+  await c.pedir('POST', '/api/transacciones', { tipo: 'gasto', importe: '350', fecha: '2026-08-03' });
+  assert.equal((await c.pedir('GET', '/api/resumen?mes=2026-08')).cuerpo.tasa_ahorro, -50);
+});
+
+test('el buscador no distingue tildes, eñes ni mayúsculas', async () => {
+  const c = await nuevoUsuario();
+  await c.pedir('POST', '/api/transacciones', { tipo: 'gasto', importe: '5', fecha: '2026-12-01', descripcion: 'ÓPTICA Ñandú' });
+  await c.pedir('POST', '/api/transacciones', { tipo: 'gasto', importe: '5', fecha: '2026-12-01', descripcion: 'óptica minúscula' });
+  const q = async (texto) => (await c.pedir('GET', `/api/transacciones?q=${encodeURIComponent(texto)}`)).cuerpo.total;
+  assert.equal(await q('óptica'), 2);
+  assert.equal(await q('OPTICA'), 2);
+  assert.equal(await q('ñandú'), 1);
+  assert.equal(await q('nandu'), 1);
+  assert.equal(await q('alimentacion'), 0);
+});
+
+test('detrás de un proxy, la IP inventada en X-Forwarded-For no salta el límite; con HTTPS manda HSTS y cookie Secure', async () => {
+  const bd2 = abrirBd(':memory:');
+  const s2 = crearServidor({ bd: bd2, publico, detrasDeProxy: true, cookieSegura: true, ahora: () => reloj });
+  await new Promise((r) => s2.listen(0, '127.0.0.1', r));
+  const base2 = `http://127.0.0.1:${s2.address().port}`;
+  try {
+    const registro = await fetch(`${base2}/api/registro`, { method: 'POST', headers: { 'X-Nexo': '1', 'Content-Type': 'application/json', 'X-Forwarded-For': '9.9.9.9' }, body: JSON.stringify({ nombre: 'P', email: 'proxy@example.com', clave: 'clave-larga-1' }) });
+    assert.equal(registro.status, 201);
+    assert.match(registro.headers.get('set-cookie'), /; Secure/);
+    assert.equal(registro.headers.get('strict-transport-security'), 'max-age=31536000');
+    for (let i = 0; i < 30; i++) {
+      // El atacante cambia el primer valor en cada intento; el último (el del proxy) es siempre el mismo.
+      const r = await fetch(`${base2}/api/entrar`, { method: 'POST', headers: { 'X-Nexo': '1', 'Content-Type': 'application/json', 'X-Forwarded-For': `10.0.0.${i}, 9.9.9.9` }, body: JSON.stringify({ email: `x${i}@example.com`, clave: 'mala' }) });
+      assert.equal(r.status, 401);
+    }
+    const bloqueado = await fetch(`${base2}/api/entrar`, { method: 'POST', headers: { 'X-Nexo': '1', 'Content-Type': 'application/json', 'X-Forwarded-For': '1.2.3.4, 9.9.9.9' }, body: JSON.stringify({ email: 'proxy@example.com', clave: 'clave-larga-1' }) });
+    assert.equal(bloqueado.status, 429);
+    const otraIp = await fetch(`${base2}/api/entrar`, { method: 'POST', headers: { 'X-Nexo': '1', 'Content-Type': 'application/json', 'X-Forwarded-For': '8.8.8.8' }, body: JSON.stringify({ email: 'proxy@example.com', clave: 'clave-larga-1' }) });
+    assert.equal(otraIp.status, 200);
+  } finally {
+    s2.close();
+    bd2.close();
+  }
+});
+
+test('registrar un correo que ya existe también cuenta para el límite de cuentas por IP', async () => {
+  bd.prepare('DELETE FROM intentos_entrada').run();
+  const c = await nuevoUsuario();
+  try {
+    // La cuenta de nuevoUsuario ya contó 1: 9 intentos repetidos más llegan al límite de 10.
+    for (let i = 0; i < 9; i++) assert.equal((await new Cliente().pedir('POST', '/api/registro', { nombre: 'R', email: c.email, clave: 'clave-larga-1' })).estado, 409);
+    assert.equal((await new Cliente().pedir('POST', '/api/registro', { nombre: 'R', email: c.email, clave: 'clave-larga-1' })).estado, 429);
+  } finally {
+    bd.prepare('DELETE FROM intentos_entrada').run();
+  }
+});

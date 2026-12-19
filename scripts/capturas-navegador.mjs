@@ -30,7 +30,8 @@ const servidor = crearServidor({ bd, publico: fileURLToPath(new URL('../public',
 await new Promise((r) => servidor.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${servidor.address().port}`;
 const errores = [];
-const comprobar = (condicion, texto) => { if (!condicion) { errores.push(texto); console.error(`FALLO: ${texto}`); } else console.log(`ok: ${texto}`); };
+let comprobadas = 0;
+const comprobar = (condicion, texto) => { comprobadas += 1; if (!condicion) { errores.push(texto); console.error(`FALLO: ${texto}`); } else console.log(`ok: ${texto}`); };
 
 const navegador = await chromium.launch();
 try {
@@ -53,7 +54,7 @@ try {
   await pagina.getByLabel('Contraseña').fill('una-clave-de-prueba');
   await pagina.getByRole('button', { name: 'Crear cuenta' }).click();
   await pagina.getByRole('heading', { name: 'Hola, Alex' }).waitFor();
-  comprobar(true, 'registro con el formulario y entrada al panel');
+  comprobar(await pagina.getByRole('heading', { name: 'Hola, Alex' }).isVisible(), 'registro con el formulario y entrada al panel');
 
   // Datos de prueba inventados, con la API de la propia aplicación (la misma sesión del navegador).
   await pagina.evaluate(async () => {
@@ -127,6 +128,12 @@ try {
   await pagina.waitForResponse((r) => r.url().includes('q=alquiler'));
   await pagina.locator('.totales').getByText('12').waitFor();
   comprobar((await pagina.locator('.mov').count()) === 12, 'el buscador encuentra los 12 alquileres');
+  comprobar(await pagina.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Buscar'), 'el buscador no pierde el foco al llegar los resultados');
+  await pagina.getByLabel('Buscar').pressSequentially(' x', { delay: 20 });
+  await pagina.waitForResponse((r) => r.url().includes('q=alquiler+x'));
+  comprobar((await pagina.getByLabel('Buscar').inputValue()) === 'alquiler x', 'lo que se escribe mientras busca no se pierde');
+  await pagina.getByLabel('Buscar').fill('alquiler');
+  await pagina.waitForResponse((r) => r.url().endsWith('q=alquiler') || r.url().includes('q=alquiler&'));
   await pagina.screenshot({ path: join(salida, 'ordenador-transacciones.png'), fullPage: true });
   const descarga = pagina.waitForEvent('download');
   await pagina.getByRole('link', { name: 'Exportar CSV' }).click();
@@ -134,6 +141,13 @@ try {
   const { readFileSync } = await import('node:fs');
   const contenido = readFileSync(csv, 'utf8');
   comprobar(contenido.split('\r\n').filter(Boolean).length === 13 && contenido.includes('Alquiler'), 'el CSV exporta las 12 transacciones filtradas y la cabecera');
+  await pagina.getByRole('button', { name: 'Quitar filtros' }).click();
+  await pagina.getByLabel('Categoría').selectOption({ label: 'Vivienda (gasto)' });
+  await pagina.locator('.totales').getByText('12').waitFor();
+  await pagina.getByLabel('Tipo').selectOption('ingreso');
+  await pagina.waitForResponse((r) => r.url().includes('tipo=ingreso'));
+  await pagina.getByRole('heading', { name: 'Transacciones' }).waitFor();
+  comprobar((await pagina.locator('.mov').count()) > 0, 'al pasar a "Solo ingresos" se quita la categoría de gastos del filtro (la lista no queda vacía)');
   await pagina.getByRole('button', { name: 'Quitar filtros' }).click();
 
   await pagina.getByRole('link', { name: 'Presupuestos' }).first().click();
@@ -162,11 +176,27 @@ try {
   // Cerrar sesión.
   await pagina.locator('.lateral').getByRole('button', { name: 'Salir' }).click();
   await pagina.getByRole('heading', { name: 'Entra en Nexo' }).waitFor();
-  comprobar(true, 'cerrar sesión vuelve a la pantalla de entrada');
+  comprobar(await pagina.getByRole('heading', { name: 'Entra en Nexo' }).isVisible(), 'cerrar sesión vuelve a la pantalla de entrada');
   esperado401 = true; // el 401 de la línea siguiente lo provoca la prueba a propósito
   const estadoApi = await pagina.evaluate(() => fetch('/api/resumen').then((r) => r.status));
   comprobar(estadoApi === 401, 'después de salir, la API pide sesión (401)');
   await ctx.close();
+
+  // ---------- Otros tamaños de ordenador (lista del supervisor: 1366 × 768 y 1920 × 1080) ----------
+  for (const [ancho, alto] of [[1366, 768], [1920, 1080]]) {
+    const otro = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 1, locale: 'es-ES' });
+    const p = await otro.newPage();
+    p.on('pageerror', (e) => errores.push(`error de la página (${ancho}): ${e.message}`));
+    await p.goto(base);
+    await p.getByLabel('Correo electrónico').fill('alex@example.com');
+    await p.getByLabel('Contraseña').fill('una-clave-de-prueba');
+    await p.getByRole('button', { name: 'Entrar' }).click();
+    await p.locator('.grafico svg').waitFor();
+    const anchoPagina = await p.evaluate(() => document.documentElement.scrollWidth);
+    comprobar(anchoPagina <= ancho, `a ${ancho} × ${alto} la página no se sale de lado (ancho ${anchoPagina})`);
+    await p.screenshot({ path: join(salida, `ordenador-${ancho}x${alto}-panel.png`) });
+    await otro.close();
+  }
 
   // ---------- Móvil (390 × 844, con dedo) ----------
   for (const tema of ['light', 'dark']) {
@@ -212,7 +242,7 @@ try {
       await sinSalirse('Categorías');
       await p.goBack();
       await p.getByRole('heading', { name: 'Objetivos de ahorro' }).waitFor();
-      comprobar(true, 'el botón Atrás del móvil vuelve a la sección anterior');
+      comprobar(p.url().endsWith('#/objetivos'), 'el botón Atrás del móvil vuelve a la sección anterior');
     }
     await movil.close();
   }
@@ -223,5 +253,6 @@ try {
 }
 
 for (const e of errores) console.error(e);
-console.log(errores.length ? `\n${errores.length} problema(s).` : `\nTodo bien. Capturas en ${salida}`);
+console.log(`\n${comprobadas} comprobaciones, ${comprobadas - errores.filter((e) => !e.startsWith('consola') && !e.startsWith('error de')).length} bien.`);
+console.log(errores.length ? `${errores.length} problema(s).` : `Todo bien. Capturas en ${salida}`);
 process.exit(errores.length ? 1 : 0);

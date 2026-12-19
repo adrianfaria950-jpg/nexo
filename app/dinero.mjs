@@ -28,6 +28,25 @@ export function aCentimos(valor) {
 }
 
 /**
+ * Como aCentimos, pero también acepta el cero ("0", "0,00", "" o null dan 0). Para "lo ya ahorrado" de un objetivo.
+ * @param {unknown} valor
+ * @returns {number|null}
+ */
+export function aCentimosOCero(valor) {
+  if (valor === null || valor === undefined) return 0;
+  if (valor === 0 || (typeof valor === 'string' && /^\s*(0+([.,]0{1,2})?)?\s*€?\s*$/.test(valor))) return 0;
+  return aCentimos(valor);
+}
+
+/**
+ * Texto sin tildes ni mayúsculas, para buscar ("Alimentación" y "ALIMENTACION" dan "alimentacion").
+ * @param {unknown} texto
+ */
+export function textoPlano(texto) {
+  return String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
+}
+
+/**
  * Céntimos a texto con coma decimal y sin símbolo, para el CSV ("-1234,50").
  * @param {number} cent
  */

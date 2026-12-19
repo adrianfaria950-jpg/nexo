@@ -99,6 +99,7 @@ function icono(nombre) {
 function avisar(texto, error = false) {
   const caja = document.getElementById('avisos');
   const a = el('div', { class: `aviso${error ? ' error' : ''}`, text: texto });
+  while (caja.children.length >= 2) caja.firstElementChild.remove(); // como mucho 2 avisos a la vez
   caja.append(a);
   setTimeout(() => a.remove(), error ? 5000 : 3000);
 }
@@ -125,7 +126,7 @@ async function api(metodo, ruta, datos) {
   const cuerpo = await respuesta.json().catch(() => ({}));
   if (!respuesta.ok) {
     if (respuesta.status === 401 && estado.usuario && ruta !== 'entrar') {
-      estado.usuario = null;
+      reiniciarEstado();
       pintarAcceso('entrar');
     }
     throw new ErrorApi(respuesta.status, cuerpo.error || 'Ha fallado algo. Inténtalo de nuevo.');
@@ -135,16 +136,22 @@ async function api(metodo, ruta, datos) {
 
 // ---------- Estado ----------
 
+const FILTROS_VACIOS = { q: '', tipo: '', categoria: '', desde: '', hasta: '', min: '', max: '', orden: 'fecha_desc', pagina: 1 };
 const estado = {
   usuario: null,
   categorias: [],
   mesPanel: mesActual(),
   mesPresupuestos: mesActual(),
   periodo: 12,
-  filtros: { q: '', tipo: '', categoria: '', desde: '', hasta: '', min: '', max: '', orden: 'fecha_desc', pagina: 1 },
+  filtros: { ...FILTROS_VACIOS },
   /** Funciones para limpiar la vista anterior (oyentes de gráficos). */
   limpiar: [],
 };
+
+/** Vuelve al estado del principio (al salir): la persona siguiente no ve lo que buscó ni filtró la anterior. */
+function reiniciarEstado() {
+  Object.assign(estado, { usuario: null, categorias: [], mesPanel: mesActual(), mesPresupuestos: mesActual(), periodo: 12, filtros: { ...FILTROS_VACIOS } });
+}
 const raiz = document.getElementById('raiz');
 
 const VISTAS = {
@@ -238,14 +245,15 @@ function pintarAcceso(modo) {
         el('h1', { text: 'Tus finanzas, claras y bajo control.' }),
         el('p', { text: 'Apunta tus ingresos y gastos, fija presupuestos y sigue tus objetivos de ahorro.' }),
         el('ul', { class: 'acceso-puntos' }, puntos.map((p) => el('li', {}, icono('ok'), p)))),
-      el('p', { class: 'marca-pie', text: 'Tus datos solo los ves tú.' })),
-    el('main', { class: 'acceso-formulario', id: 'principal' },
+      el('p', { class: 'marca-pie', text: 'Cada cuenta solo ve sus propios datos.' })),
+    el('main', { class: 'acceso-formulario', id: 'principal', tabindex: '-1' },
       el('div', { class: 'tema-flotante' }, botonTema()),
       el('div', { class: 'tarjeta-acceso' },
         el('div', {},
           el('h2', { text: esRegistro ? 'Crea tu cuenta' : 'Entra en Nexo' }),
           el('p', { class: 'sub', text: esRegistro ? 'Es gratis y solo tardas un minuto.' : 'Escribe tu correo y tu contraseña.' })),
         form,
+        el('p', { class: 'aviso-demo', role: 'note', text: 'Aplicación de prueba: no uses datos reales ni una contraseña que uses en otros sitios.' }),
         el('p', { class: 'cambiar-modo' },
           esRegistro ? '¿Ya tienes cuenta? ' : '¿Aún no tienes cuenta? ',
           el('button', { type: 'button', class: 'enlace', text: esRegistro ? 'Entra' : 'Crea una cuenta',
@@ -266,7 +274,7 @@ async function arrancarApp() {
   const enlaces = (clase) => Object.entries(VISTAS).map(([id, v]) => el('a', { href: `#/${id}`, 'data-vista': id, class: clase }, icono(v.icono), el('span', { text: v.titulo })));
   const salir = async () => {
     try { await api('POST', 'salir'); } catch { /* aunque falle, se sale en esta pantalla */ }
-    estado.usuario = null;
+    reiniciarEstado();
     pintarAcceso('entrar');
     avisar('Has cerrado la sesión.');
   };
@@ -294,6 +302,9 @@ async function arrancarApp() {
 
 async function cargarCategorias() {
   estado.categorias = (await api('GET', 'categorias')).categorias;
+  // Un filtro con una categoría que ya no existe dejaría la lista vacía sin motivo visible.
+  const f = estado.filtros;
+  if (f.categoria && f.categoria !== 'ninguna' && !estado.categorias.some((c) => String(c.id) === f.categoria)) f.categoria = '';
 }
 
 function limpiarVista() {
@@ -363,7 +374,7 @@ async function vistaPanel() {
   ]);
   const variacion = (actual, anterior, bueno) => {
     if (!anterior) return el('span', { class: 'nota', text: 'Sin datos del mes anterior' });
-    const cambio = Math.round(((actual - anterior) / Math.abs(anterior)) * 100);
+    const cambio = Math.round(((actual - anterior) / Math.abs(anterior)) * 100) || 0; // || 0: nunca "-0 %"
     const mejor = bueno === 'sube' ? cambio >= 0 : cambio <= 0;
     return el('span', { class: 'nota' }, el('span', { class: mejor ? 'sube' : 'baja', text: `${cambio > 0 ? '+' : ''}${cambio.toLocaleString('es-ES')} %` }), ' frente al mes anterior');
   };
@@ -439,13 +450,52 @@ function parametrosFiltros() {
 
 async function vistaTransacciones() {
   const f = estado.filtros;
-  const datos = await api('GET', `transacciones?${parametrosFiltros()}`);
-  const cambiar = (k, v) => { f[k] = v; f.pagina = 1; };
+  const cambiar = (k, v) => {
+    f[k] = v;
+    f.pagina = 1;
+    // Una categoría de gastos con "Solo ingresos" (o al revés) dejaría la lista vacía sin motivo visible.
+    if (k === 'tipo' && v && f.categoria && f.categoria !== 'ninguna' &&
+        estado.categorias.find((c) => String(c.id) === f.categoria)?.tipo !== v) f.categoria = '';
+  };
   let espera = 0;
+  const zonaLista = el('section', { class: 'tarjeta seccion' });
+  const exportar = el('a', { class: 'btn', download: '', on: { click: () => avisar('Descargando el CSV con las transacciones filtradas.') } }, icono('descargar'), 'Exportar CSV');
+
+  /** Pide la lista y repinta SOLO la lista (los filtros y el buscador no se tocan, así no se pierde lo que se escribe). */
+  async function pintarLista() {
+    const turno = (pintarLista.turno = (pintarLista.turno || 0) + 1);
+    let datos = await api('GET', `transacciones?${parametrosFiltros()}`);
+    const paginas = Math.max(1, Math.ceil(datos.total / datos.por_pagina));
+    if (datos.pagina > paginas) { // p. ej., tras borrar la última de la última página
+      f.pagina = paginas;
+      datos = await api('GET', `transacciones?${parametrosFiltros()}`);
+    }
+    if (turno !== pintarLista.turno) return; // llegó una respuesta más nueva
+    const paramsCsv = parametrosFiltros();
+    paramsCsv.delete('pagina');
+    paramsCsv.delete('orden');
+    exportar.href = `/api/exportar.csv?${paramsCsv}`;
+    const hayFiltros = ['q', 'tipo', 'categoria', 'desde', 'hasta', 'min', 'max'].some((k) => f[k] !== '');
+    const irA = (n) => { f.pagina = n; pintarLista().then(() => window.scrollTo(0, 0)); };
+    zonaLista.replaceChildren(
+      el('div', { class: 'totales', role: 'status' },
+        el('span', {}, el('strong', { text: datos.total.toLocaleString('es-ES') }), datos.total === 1 ? ' transacción' : ' transacciones'),
+        el('span', {}, 'Ingresos: ', el('strong', { class: 'positivo', text: fmt.euros(datos.ingresos_cent) })),
+        el('span', {}, 'Gastos: ', el('strong', { class: 'negativo', text: fmt.euros(datos.gastos_cent) })),
+        el('span', {}, 'Balance: ', el('strong', { text: fmt.euros(datos.ingresos_cent - datos.gastos_cent) }))),
+      datos.transacciones.length ? el('ul', { class: 'lista' }, datos.transacciones.map((t) => filaTransaccion(t)))
+        : vacio(hayFiltros ? 'Ninguna transacción coincide con los filtros.' : 'Aún no has apuntado ninguna transacción.'),
+      paginas > 1 ? el('div', { class: 'paginacion' },
+        el('button', { type: 'button', class: 'btn btn-pequeno', disabled: datos.pagina <= 1, on: { click: () => irA(datos.pagina - 1) } }, icono('izquierda'), 'Anterior'),
+        el('span', { text: `Página ${datos.pagina} de ${paginas}` }),
+        el('button', { type: 'button', class: 'btn btn-pequeno', disabled: datos.pagina >= paginas, on: { click: () => irA(datos.pagina + 1) } }, 'Siguiente', icono('derecha'))) : null);
+  }
 
   const buscador = el('input', { class: 'entrada', type: 'search', placeholder: 'Buscar por descripción o categoría', value: f.q, 'aria-label': 'Buscar', maxlength: 100,
-    on: { input: (e) => { clearTimeout(espera); espera = setTimeout(() => { cambiar('q', e.target.value.trim()); refrescar().then(() => {
-      const b = document.querySelector('.buscador input'); if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }); }, 300); } } });
+    on: { input: (e) => {
+      clearTimeout(espera);
+      espera = setTimeout(() => { cambiar('q', e.target.value.trim()); pintarLista().catch((err) => avisar(err.message, true)); }, 300);
+    } } });
   const opcionesCat = [el('option', { value: '', text: 'Todas' }), el('option', { value: 'ninguna', text: 'Sin categoría', selected: f.categoria === 'ninguna' }),
     ...estado.categorias.filter((c) => !f.tipo || c.tipo === f.tipo).map((c) => el('option', { value: String(c.id), text: `${c.nombre} (${c.tipo})`, selected: String(c.id) === f.categoria }))];
   const sel = (etiqueta, clave, opciones) => el('select', { class: 'entrada', 'aria-label': etiqueta, on: { change: (e) => { cambiar(clave, e.target.value); refrescar(); } } }, opciones);
@@ -453,11 +503,10 @@ async function vistaTransacciones() {
   const entradaImporte = (etiqueta, clave) => campo(etiqueta, el('input', { class: 'entrada', inputmode: 'decimal', placeholder: '0,00', value: f[clave],
     on: { change: (e) => {
       const v = e.target.value.trim();
-      if (v && !IMPORTE.test(v)) { avisar('Escribe un importe válido, por ejemplo 25 o 12,50.', true); e.target.value = f[clave]; return; }
+      if (v && (!IMPORTE.test(v) || /^0+([.,]0+)?$/.test(v))) { avisar('Escribe un importe mayor que 0, por ejemplo 25 o 12,50.', true); e.target.value = f[clave]; return; }
       cambiar(clave, v); refrescar();
     } } }));
 
-  const hayFiltros = ['q', 'tipo', 'categoria', 'desde', 'hasta', 'min', 'max'].some((k) => f[k] !== '');
   const filtros = el('section', { class: 'tarjeta', 'aria-label': 'Filtros' },
     el('div', { class: 'filtros' },
       el('div', { class: 'buscador' }, icono('buscar'), buscador),
@@ -466,29 +515,11 @@ async function vistaTransacciones() {
       sel('Orden', 'orden', [['fecha_desc', 'Más recientes'], ['fecha_asc', 'Más antiguas'], ['importe_desc', 'Importe mayor'], ['importe_asc', 'Importe menor']]
         .map(([v, t]) => el('option', { value: v, text: t, selected: f.orden === v })))),
     el('div', { class: 'filtros-mas' }, entradaFecha('Desde', 'desde'), entradaFecha('Hasta', 'hasta'), entradaImporte('Importe mínimo (€)', 'min'), entradaImporte('Importe máximo (€)', 'max')),
-    hayFiltros ? el('div', { style: { marginTop: '12px' } }, el('button', { type: 'button', class: 'btn btn-pequeno btn-fantasma', on: { click: () => {
-      Object.assign(f, { q: '', tipo: '', categoria: '', desde: '', hasta: '', min: '', max: '', pagina: 1 }); refrescar(); } } }, icono('filtro'), 'Quitar filtros')) : null);
+    el('div', { style: { marginTop: '12px' } }, el('button', { type: 'button', class: 'btn btn-pequeno btn-fantasma', on: { click: () => {
+      Object.assign(f, { ...FILTROS_VACIOS, orden: f.orden }); refrescar(); } } }, icono('filtro'), 'Quitar filtros')));
 
-  const paramsCsv = parametrosFiltros();
-  paramsCsv.delete('pagina');
-  paramsCsv.delete('orden');
-  const exportar = el('a', { class: 'btn', href: `/api/exportar.csv?${paramsCsv}`, download: '', on: { click: () => avisar('Descargando el CSV con las transacciones filtradas.') } }, icono('descargar'), 'Exportar CSV');
-
-  const paginas = Math.max(1, Math.ceil(datos.total / datos.por_pagina));
-  const lista = el('section', { class: 'tarjeta seccion' },
-    el('div', { class: 'totales', role: 'status' },
-      el('span', {}, el('strong', { text: datos.total.toLocaleString('es-ES') }), datos.total === 1 ? ' transacción' : ' transacciones'),
-      el('span', {}, 'Ingresos: ', el('strong', { class: 'positivo', text: fmt.euros(datos.ingresos_cent) })),
-      el('span', {}, 'Gastos: ', el('strong', { class: 'negativo', text: fmt.euros(datos.gastos_cent) })),
-      el('span', {}, 'Balance: ', el('strong', { text: fmt.euros(datos.ingresos_cent - datos.gastos_cent) }))),
-    datos.transacciones.length ? el('ul', { class: 'lista' }, datos.transacciones.map((t) => filaTransaccion(t)))
-      : vacio(hayFiltros ? 'Ninguna transacción coincide con los filtros.' : 'Aún no has apuntado ninguna transacción.'),
-    paginas > 1 ? el('div', { class: 'paginacion' },
-      el('button', { type: 'button', class: 'btn btn-pequeno', disabled: datos.pagina <= 1, on: { click: () => { f.pagina = datos.pagina - 1; pintarVista().then(() => window.scrollTo(0, 0)); } } }, icono('izquierda'), 'Anterior'),
-      el('span', { text: `Página ${datos.pagina} de ${paginas}` }),
-      el('button', { type: 'button', class: 'btn btn-pequeno', disabled: datos.pagina >= paginas, on: { click: () => { f.pagina = datos.pagina + 1; pintarVista().then(() => window.scrollTo(0, 0)); } } }, 'Siguiente', icono('derecha'))) : null);
-
-  return el('div', {}, cabecera('Transacciones', 'Historial completo, con buscador y filtros.', exportar, botonNueva()), filtros, lista);
+  await pintarLista();
+  return el('div', {}, cabecera('Transacciones', 'Historial completo, con buscador y filtros.', exportar, botonNueva()), filtros, zonaLista);
 }
 
 /** Ventana para crear (sin `t`) o editar (con `t`) una transacción. */
@@ -599,7 +630,7 @@ async function vistaPresupuestos() {
   const copiar = el('button', { type: 'button', class: 'btn', on: { click: async () => {
     try {
       const r = await api('POST', 'presupuestos/copiar', { mes });
-      avisar(r.copiados ? `Copiados ${r.copiados} presupuestos de ${fmt.nombreMes(sumarMeses(mes, -1)).toLowerCase()}.` : 'No había presupuestos nuevos que copiar del mes anterior.');
+      avisar(r.copiados ? `${r.copiados === 1 ? 'Copiado 1 presupuesto' : `Copiados ${r.copiados} presupuestos`} de ${fmt.nombreMes(sumarMeses(mes, -1)).toLowerCase()}.` : 'No había presupuestos nuevos que copiar del mes anterior.');
       refrescar();
     } catch (err) { avisar(err.message, true); }
   } } }, icono('copiar'), 'Copiar del mes anterior');
@@ -727,7 +758,8 @@ function formAportar(o, retirar) {
     try {
       const r = await api('POST', `objetivos/${o.id}/aportar`, { importe: importe.value.trim(), retirar });
       cerrarModal();
-      avisar(r.objetivo.ahorrado_cent >= r.objetivo.meta_cent ? `¡Has llegado a tu meta «${o.nombre}»!` : retirar ? 'Retirada apuntada.' : 'Aportación apuntada.');
+      const llega = !retirar && o.ahorrado_cent < o.meta_cent && r.objetivo.ahorrado_cent >= r.objetivo.meta_cent;
+      avisar(llega ? `¡Has llegado a tu meta «${o.nombre}»!` : retirar ? 'Retirada apuntada.' : 'Aportación apuntada.');
       refrescar();
     } catch (err) { error.textContent = err.message; } finally { guardar.disabled = false; }
   });
@@ -749,7 +781,8 @@ async function vistaCategorias() {
         el('button', { type: 'button', class: 'btn btn-icono peligro', 'aria-label': `Eliminar la categoría ${c.nombre}`, title: 'Eliminar', on: { click: () =>
           confirmar(`¿Eliminar la categoría «${c.nombre}»?`, 'Sus transacciones no se borran: pasan a «Sin categoría». Sus presupuestos sí se borran.', 'Eliminar', async () => {
             const r = await api('DELETE', `categorias/${c.id}`);
-            avisar(r.transacciones_sin_categoria ? `Categoría eliminada. ${r.transacciones_sin_categoria} transacciones quedan sin categoría.` : 'Categoría eliminada.');
+            const n = r.transacciones_sin_categoria;
+            avisar(n ? `Categoría eliminada. ${n === 1 ? '1 transacción queda' : `${n} transacciones quedan`} sin categoría.` : 'Categoría eliminada.');
             refrescar();
           }) } }, icono('borrar'))))) : vacio('No hay categorías.', 'etiqueta'));
   };
@@ -835,6 +868,12 @@ function confirmar(titulo, texto, boton, accion) {
 }
 
 // ---------- Arranque ----------
+
+// "Saltar al contenido" lleva el foco al contenido sin cambiar la dirección (si no, se tomaría por otra sección).
+document.querySelector('.saltar')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  document.getElementById('principal')?.focus();
+});
 
 window.addEventListener('hashchange', () => {
   cerrarModal();
