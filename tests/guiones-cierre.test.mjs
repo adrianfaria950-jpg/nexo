@@ -98,7 +98,12 @@ test('despertares: al llegar al máximo de cambios sale 3 (uno antes, 0)', () =>
 test('despertares: con el máximo de rondas de Codex, un cambio sale 3 (una antes, 0); sin cambios no cuenta', () => {
   assert.equal(decidir([], { id: 'NUEVO', cambios: true, rondas: LIMITES.rondas - 1 }).codigo, 0);
   assert.equal(decidir([], { id: 'NUEVO', cambios: true, rondas: LIMITES.rondas }).codigo, 3);
-  assert.equal(decidir([], { id: 'NUEVO' }).codigo, 0);
+  assert.equal(decidir([], { id: 'NUEVO', rondas: LIMITES.rondas }).codigo, 0);
+});
+
+test('despertares: IGNORADO y EN-CURSO no cuentan como reactivación', () => {
+  const apuntados = Array.from({ length: LIMITES.reactivaciones }, (_, i) => linea(`I-${i}`, i % 2 ? 'IGNORADO' : 'EN-CURSO'));
+  assert.equal(decidir(apuntados, { id: 'NUEVO' }).codigo, 0);
 });
 
 test('despertares: los límites son los de la regla (10 reactivaciones, 3 cambios, 3 rondas, 2 intentos)', () => {
