@@ -12,6 +12,9 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 
 - RECIBIDO (22:52): "adelante" del paso 8 de Adrian en el chat del proyecto: un solo PR, sin preguntar la lista.
 - PR (22:55): [PR #4](https://github.com/adrianfaria950-jpg/nexo/pull/4), commits 5eaecf7 y 8fe276f, `npm test` 51 de 51, pasado a listo. Revisión: revisor-general (P0 0 / P1 1 / P2 2 / P3 3) + especialista-seguridad (P0 0 / P1 1 / P2 1 / P3 3). PREGUNTA a Adrian en el hilo: "APROBADO EJECUCIÓN" para Gitleaks ([R-TERCEROS]). Esperando "Pruebas" y Codex.
+- RECIBIDO (22:53): Adrian, en la tarjeta del hilo: "APROBADO EJECUCIÓN" para Gitleaks.
+- Codex ronda 1 (22:54, 8fe276f): 1 P2 (reintentos de hasta 30 días en minutos-github.mjs), corregido en a51585e con prueba. Ronda 2 (22:57): 1 P1 (fila en ERRORES.md), corregido en bd8b397. Avisado el coordinador del fallo de la plantilla.
+- TERMINADO (22:59): Codex ronda 3 sobre bd8b397 sin avisos (3 de 3). `npm test` 52 de 52; "Pruebas" y "Buscar secretos (Gitleaks)" en verde. B1 sin instrucciones del supervisor. Revisión: revisor-general ×3 + especialista-seguridad ×1. COMPROBACIONES_OBLIGATORIAS = ['Pruebas', 'Buscar secretos (Gitleaks)']. Lo fusiona Adrian. [TERMINADO en el PR](https://github.com/adrianfaria950-jpg/nexo/pull/4#issuecomment-7875449988).
 
 ## 🤖 PASO-7 (reglas y documentos) — 19-12-2026, 22:20 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
