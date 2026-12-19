@@ -1,0 +1,51 @@
+# Copia de plantillas/.github/workflows/ci.yml de sistema-agentes (explicación en docs/sistema/GITHUB.md de
+# sistema-agentes), adaptada a nexo: sin "Compilar" (nexo no compila nada) ni la versión de Chrome (no hay pruebas de
+# navegador).
+# Integración continua: en cada PR en "listo" (y al fusionar en main) se instala el proyecto y se ejecutan las pruebas.
+name: Pruebas
+
+# Para ahorrar minutos (lección del proyecto original: se acabaron los minutos gratis del mes): solo con el PR en
+# "listo" (al pasarlo a "listo" y con cada cambio después) y al fusionar en main. Mientras el PR está en borrador no se
+# ejecuta (cuenta 0 minutos): Claude Code pasa "npm test" en su ordenador y pega el resultado en el PR.
+# Secretos y el aviso de main se ejecutan siempre (son rápidos).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    # Si algo se queda colgado, GitHub lo para a los 10 minutos (sin esta línea, hasta 6 horas). En nexo, `npm test`
+    # tarda menos de 1 segundo en local (su "duration_ms", 19-12-2026): 10 minutos dejan margen para instalar Node.js.
+    timeout-minutes: 10
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # Las pruebas van de 2 en 2 archivos, menos las que miden tiempos, que van después, solas, para que no se frenen
+      # unas a otras. Las dos listas salen del mismo patrón (config.pruebas_solas de package.json): cada prueba se
+      # ejecuta una vez, en uno de los dos pasos. En local, "npm test" no cambia.
+      # (Los dos scripts usan $npm_package_config_pruebas_solas, de la terminal de Linux y Mac: en Windows no valen.)
+      - name: Ejecutar las pruebas (de 2 en 2)
+        run: npm run test:juntas
+
+      - name: Ejecutar las pruebas que miden tiempos (solas)
+        run: npm run test:solas

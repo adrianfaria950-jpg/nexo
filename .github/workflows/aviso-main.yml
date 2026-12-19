@@ -1,0 +1,40 @@
+# Copia literal de plantillas/.github/workflows/aviso-main.yml de sistema-agentes (explicación en docs/sistema/GITHUB.md de
+# sistema-agentes).
+# Aviso de main: se pone en rojo si llega a main un commit que no sea el commit de fusión de un PR fusionado, o si la
+# subida fue forzada. NO bloquea nada (GitHub no deja proteger main en un repositorio privado con el plan gratuito):
+# solo avisa. La lógica está en .github/scripts/comprobar-main.mjs.
+# El botón manual (workflow_dispatch) sirve para probar el aviso con un commit concreto sin tocar main.
+name: Aviso de main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'SHA completo (40 caracteres) del commit que se quiere comprobar'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  aviso:
+    name: Comprobar que main solo recibe PR fusionados
+    runs-on: ubuntu-latest
+    # Si algo se queda colgado, GitHub lo para a los 15 minutos (sin esta línea, hasta 6 horas).
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el código con todo el historial
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # El script solo usa lo que trae Node.js, y el equipo de GitHub ya lo tiene instalado.
+      - name: Comprobar los commits nuevos de main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/comprobar-main.mjs
