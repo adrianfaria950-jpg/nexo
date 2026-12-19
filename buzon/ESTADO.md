@@ -16,6 +16,7 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 - PREGUNTA (22:34): P-001 en `buzon/PREGUNTAS.md` y en el PR #3 (scripts del cierre y delegación del supervisor). Lo decide solo Adrian.
 - RECIBIDO (22:35): Adrian elige A en la tarjeta (copiar scripts y mantener delegación).
 - PR (22:37): commit 7b33d2f, `npm test` 10 de 10, PR #3 pasado a listo. Revisión: revisor-general ×2 (2.ª: P0 0 / P1 0 / P2 0 / P3 5). Esperando a Codex.
+- Codex ronda 1 (22:40, sobre 7b33d2f): 2 P1 (registrar el error en docs/ERRORES.md; pruebas de los límites de despertares). Corregidos en d996a09 y 42da65b, `npm test` 22 de 22, revisados por revisor-general (P0 0 / P1 0, 4 P3). Pedida la ronda 2.
 
 ## 🤖 PASO-6 (buzón) — 19-12-2026, 22:16 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
