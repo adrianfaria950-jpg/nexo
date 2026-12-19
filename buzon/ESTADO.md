@@ -15,6 +15,7 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 - RECIBIDO (22:53): Adrian, en la tarjeta del hilo: "APROBADO EJECUCIÓN" para Gitleaks.
 - Codex ronda 1 (22:54, 8fe276f): 1 P2 (reintentos de hasta 30 días en minutos-github.mjs), corregido en a51585e con prueba. Ronda 2 (22:57): 1 P1 (fila en ERRORES.md), corregido en bd8b397. Avisado el coordinador del fallo de la plantilla.
 - TERMINADO (22:59): Codex ronda 3 sobre bd8b397 sin avisos (3 de 3). `npm test` 52 de 52; "Pruebas" y "Buscar secretos (Gitleaks)" en verde. B1 sin instrucciones del supervisor. Revisión: revisor-general ×3 + especialista-seguridad ×1. COMPROBACIONES_OBLIGATORIAS = ['Pruebas', 'Buscar secretos (Gitleaks)']. Lo fusiona Adrian. [TERMINADO en el PR](https://github.com/adrianfaria950-jpg/nexo/pull/4#issuecomment-7875449988).
+- FUSIONADO (23:06): Adrian fusiona el PR #4. En `main` (72156e4): "Pruebas", "Buscar secretos (Gitleaks)" y "Comprobar que main solo recibe PR fusionados" en verde. Instalación (pasos 6, 7 y 8) completa; falta la comprobación final en un hilo nuevo.
 
 ## 🤖 PASO-7 (reglas y documentos) — 19-12-2026, 22:20 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
