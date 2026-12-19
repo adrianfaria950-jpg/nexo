@@ -1,0 +1,16 @@
+# Dependencias
+node_modules/
+
+# Compilación
+dist/
+
+# Entorno y secretos (nunca se suben)
+.env
+.env.*
+# .env.example sí se sube, pero solo con nombres de variables y valores inventados, nunca valores reales.
+!.env.example
+
+# Sistema
+.DS_Store
+Thumbs.db
+npm-debug.log*
