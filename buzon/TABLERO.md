@@ -20,4 +20,4 @@ detalle de cada paso va en `buzon/ESTADO.md`. Las horas salen de `TZ=Europe/Madr
 | PASO-6 | `buzon` y `claude/project-thread-z3fdzs` | `buzon/*`, `README.md` | FUSIONADO | #2 | 19-12-2026, 22:24 |
 | PASO-7 | `claude/project-thread-z3fdzs-paso7` | `CLAUDE.md`, `AGENTS.md`, `.nvmrc`, `.gitignore`, `docs/`, `.claude/`, `package.json`, `scripts/resumen-pruebas.mjs`, `tests/base.test.mjs` | FUSIONADO | #3 | 19-12-2026, 22:48 |
 | PASO-8 | `claude/project-thread-z3fdzs-paso8` | `.github/`, `scripts/minutos-github.mjs`, `tests/workflows.test.mjs`, `tests/minutos-github.test.mjs`, `docs/` | FUSIONADO | #4 | 19-12-2026, 23:06 |
-| APP-NEXO | `claude/project-thread-zvrmt2` | `app/`, `public/`, `tests/app-*.test.mjs`, `package.json` (scripts), `docs/`, despliegue (`render.yaml`, `Dockerfile`) | ESPERANDO CI/CODEX | #5 | 19-12-2026, 23:43 |
+| APP-NEXO | `claude/project-thread-zvrmt2` | `app/`, `public/`, `tests/app-*.test.mjs`, `package.json` (scripts), `docs/`, despliegue (`render.yaml`, `Dockerfile`) | FUSIONADO (TERMINADO) | #5 | 20-12-2026, 00:38 |
