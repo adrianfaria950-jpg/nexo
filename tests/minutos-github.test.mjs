@@ -147,7 +147,7 @@ test('minutos: el repositorio sale de REPOSITORIO o de "origin", y nunca se inve
   }
 });
 
-// ---- Correcciones de la Revisión propia del PR 8 ----
+// ---- Correcciones de la Revisión propia del PR 8 de sistema-agentes ----
 
 test('minutos: "origin" solo vale si es de github.com de verdad, y el nombre nunca es "." ni ".."', () => {
   for (const origin of [

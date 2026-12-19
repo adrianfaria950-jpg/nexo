@@ -23,7 +23,7 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     # Si algo se queda colgado, GitHub lo para a los 10 minutos (sin esta línea, hasta 6 horas). En nexo, `npm test`
-    # tarda menos de 1 segundo en local (24 pruebas, 19-12-2026): 10 minutos dejan margen para instalar Node.js.
+    # tarda menos de 1 segundo en local (su "duration_ms", 19-12-2026): 10 minutos dejan margen para instalar Node.js.
     timeout-minutes: 10
     steps:
       - name: Descargar el código

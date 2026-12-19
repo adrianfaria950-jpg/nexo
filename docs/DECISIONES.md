@@ -24,3 +24,16 @@ decisión que cambia otra no la borra: dice "sustituye a la Dn" y la Dn dice "su
 - **Por qué:** sin esos guiones ningún PR de nexo se podría cerrar como manda la skill; y el supervisor ya da las
   órdenes de nexo por delegación.
 - **Aprobada por:** Adrian, en la tarjeta del hilo (opción "Copiar scripts y mantener delegación", 19-12-2026).
+
+## D3. Comprobaciones de GitHub en nexo (tarea 3, 19-12-2026, 22:52)
+
+- **Qué:** se copian `ci.yml`, `secretos.yml` y `aviso-main.yml` (con `comprobar-main.mjs`) y
+  `scripts/minutos-github.mjs` de `plantillas/` de sistema-agentes. No se copia Lighthouse, porque nexo no es una web.
+  En `ci.yml` se quitan "Compilar" y la versión de Chrome, el trabajo se llama `Pruebas` y el límite baja a 10 minutos.
+  No se copia `scripts/fusionar-pr.mjs` (la guía no lo pone en el paso 8). Cuando se copie, su
+  `COMPROBACIONES_OBLIGATORIAS` será `['Pruebas', 'Buscar secretos (Gitleaks)']`, los nombres de los trabajos de
+  `ci.yml` y `secretos.yml` (los comprueba `tests/workflows.test.mjs`). El "Aviso de main" no entra porque no se
+  ejecuta en los PR.
+- **Por qué:** el paso 8 de la guía, sin lo que nexo no usa todavía.
+- **Aprobada por:** Adrian, en el chat del proyecto (19-12-2026, 22:52): todo el paso 8 en un solo PR, con la lista
+  sacada de los nombres de los trabajos y comprobada por el supervisor en el PR.

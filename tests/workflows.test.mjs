@@ -162,7 +162,7 @@ test('en GitHub se ejecutan todas las pruebas, una sola vez: de 2 en 2 y, despu�
   const CI = sinComentarios(leer('.github/workflows/ci.yml'));
   const paquete = JSON.parse(leer('package.json'));
   const patron = paquete.config.pruebas_solas;
-  // Los dos pasos, en este orden, y no "npm test" (que compilaría otra vez).
+  // Los dos pasos, en este orden, y no "npm test" (que repetiría todas las pruebas de una vez).
   const juntas = CI.indexOf('run: npm run test:juntas');
   const solas = CI.indexOf('run: npm run test:solas');
   assert.ok(juntas > 0 && solas > juntas, 'Primero las de 2 en 2 y después las solas');
@@ -171,7 +171,7 @@ test('en GitHub se ejecutan todas las pruebas, una sola vez: de 2 en 2 y, despu�
   const { test: todas, 'test:juntas': j, 'test:solas': s } = paquete.scripts;
   assert.equal(j, todas.replace('--test-reporter=spec', '--test-reporter=spec --test-concurrency=2 --test-skip-pattern="$npm_package_config_pruebas_solas"'));
   assert.equal(s, todas.replace('--test-reporter=spec', '--test-reporter=spec --test-concurrency=1 --test-name-pattern="$npm_package_config_pruebas_solas"'));
-  // En la plantilla, el patrón es un ejemplo: no puede estar vacío ni tener trozos vacíos (un trozo vacío elegiría
+  // El patrón (en nexo, el de la plantilla; hoy no coincide con ninguna prueba) no puede estar vacío ni tener trozos vacíos (un trozo vacío elegiría
   // todas las pruebas y las ejecutaría dos veces).
   assert.ok(patron.length > 0 && patron.split('|').every((trozo) => trozo.trim().length > 0), 'patrón de las solas mal escrito');
 });
@@ -194,7 +194,7 @@ test('"Pruebas" no se ejecuta con el PR en borrador; sí al pasar a "listo" y en
   assert.doesNotMatch(sinComentarios(AVISO), /draft|types:/);
 });
 
-// ---- Correcciones de la Revisión propia del PR 8 ----
+// ---- Correcciones de la Revisión propia del PR 8 de sistema-agentes ----
 
 test('el programa del aviso de main termina en rojo (código 1) y escribe AVISO si hay un problema', () => {
   const programa = join(RAIZ, '.github', 'scripts', 'comprobar-main.mjs');
