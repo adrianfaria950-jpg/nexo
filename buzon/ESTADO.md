@@ -8,6 +8,10 @@ Lo más nuevo va arriba. Lo antiguo se mueve al archivo, entero, y no se borra.
 
 Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-ARCHIVO.md), enteras y sin borrar nada. Aquí solo quedan los avisos, las tareas abiertas y las de un PR que sigue abierto.
 
+## 🤖 PASO-7 (reglas y documentos) — 19-12-2026, 22:20 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
+
+- PROPUESTA LISTA — esperando el 'adelante' (22:20): [buzon/PROPUESTAS/paso-7.md](PROPUESTAS/paso-7.md), también en el [PR #3](https://github.com/adrianfaria950-jpg/nexo/pull/3) (borrador, rama claude/project-thread-z3fdzs-paso7).
+
 ## 🤖 PASO-6 (buzón) — 19-12-2026, 22:16 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
 - RECIBIDO (22:13): orden del supervisor, que actúa por delegación, para instalar el sistema en nexo, pasos 6, 7 y 8 de `docs/GUIA-PROYECTO-NUEVO.md` de sistema-agentes.
