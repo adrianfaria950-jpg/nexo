@@ -40,3 +40,22 @@ decisión que cambia otra no la borra: dice "sustituye a la Dn" y la Dn dice "su
 - **Por qué:** el paso 8 de la guía, sin lo que nexo no usa todavía.
 - **Aprobada por:** Adrian, en el chat del proyecto (19-12-2026, 22:52): todo el paso 8 en un solo PR, con la lista
   sacada de los nombres de los trabajos y comprobada por el supervisor en el PR.
+
+## D4. Aplicación Nexo sin dependencias: Node.js 22 con SQLite incluido (tarea 4, 19-12-2026, 23:29)
+
+- **Qué:** la app web de finanzas se hace solo con lo que trae Node.js 22: servidor `node:http`, base de datos
+  `node:sqlite` (un archivo SQLite), contraseñas con `scrypt` de `node:crypto` y sesiones con cookie `HttpOnly` cuyo
+  token se guarda como huella SHA-256. La pantalla es HTML, CSS y JavaScript propios (una sola página con `#/...`), con
+  gráficos SVG hechos a mano. Sin librerías, sin CDN, sin tipografías ni imágenes de terceros. Importes en céntimos
+  (enteros). Protección contra peticiones de otras webs: cabecera `X-Nexo` obligatoria en los cambios, `Origin`
+  comprobado y cookie `SameSite=Lax`. Límite de intentos de entrar (8 por correo y 30 por IP en 15 minutos) y de cuentas
+  nuevas (10 por IP en 15 minutos). Despliegue preparado para el plan gratuito de Render (`render.yaml`), sin publicar.
+- **Por qué:** la prueba `tests/base.test.mjs` exige que `package.json` no tenga dependencias, y menos piezas de
+  terceros es menos riesgo en un repositorio público. `node:sqlite` viene con Node.js 22.13 o más nuevo (todavía
+  marcado como "experimental" por Node.js: se oculta el aviso al arrancar con `npm start`).
+- **Buscador:** no distingue tildes, eñes ni mayúsculas ("nandu" encuentra "Ñandú"; también "ano" encuentra "año").
+- **Límite conocido:** en el plan gratuito de Render la base de datos se borra cuando el servicio se apaga (15 minutos
+  sin visitas). Ver `docs/DESPLIEGUE.md`.
+- **Aprobada por:** orden del supervisor por delegación de Adrian ("elige libremente las tecnologías", 19-12-2026, 23:13)
+  y el "adelante" del coordinador.
+

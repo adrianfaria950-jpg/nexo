@@ -1,0 +1,23 @@
+# Despliegue de Nexo en Render (plan gratuito). Este archivo solo PREPARA el despliegue: no publica nada por sí solo.
+# Para publicarla, Adrian tiene que crear su cuenta en Render, conectar este repositorio y aprobar el "Blueprint".
+# AVISO del plan gratuito (docs de Render, comprobado el 19-12-2026: https://render.com/docs/free): no admite disco
+# persistente y se apaga tras 15 minutos sin visitas; al apagarse se BORRA la base de datos (usuarios y datos).
+# Vale para enseñarla y probarla, no para guardar datos de verdad. Más detalle en docs/DESPLIEGUE.md.
+services:
+  - type: web
+    name: nexo
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /salud
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXO_COOKIE_SEGURA
+        value: "1"
+      - key: NEXO_DETRAS_DE_PROXY
+        value: "1"
+      - key: NEXO_BD
+        value: /tmp/nexo/nexo.db

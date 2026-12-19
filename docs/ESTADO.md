@@ -2,7 +2,7 @@
 
 Historial del proyecto: se actualiza al terminar cada tarea.
 
-**Última actualización:** 19-12-2026, 22:58
+**Última actualización:** 19-12-2026, 23:29
 
 ## Tareas
 
@@ -10,13 +10,19 @@ Historial del proyecto: se actualiza al terminar cada tarea.
 - Tarea 2: reglas y documentos del sistema (paso 7): `CLAUDE.md`, `AGENTS.md`, `docs/`, `.claude/` (7 revisores y 4
   skills), `package.json` sin dependencias y 24 pruebas. Terminada y fusionada (PR #3).
 - Tarea 3: comprobaciones de GitHub (paso 8): workflows "Pruebas", "Secretos" y "Aviso de main" (sin Lighthouse),
-  `scripts/minutos-github.mjs` (que busca reintentos en los dos meses anteriores) y 52 pruebas. En curso (PR #4).
+  `scripts/minutos-github.mjs` (que busca reintentos en los dos meses anteriores) y 52 pruebas. Terminada y fusionada
+  (PR #4).
+- Tarea 4: aplicación web de finanzas personales Nexo (`app/`, `public/`, D4): registro, entrada y salida; panel con
+  saldo, ingresos, gastos y ahorro del mes; transacciones (crear, editar, borrar); categorías; gráficos interactivos;
+  presupuestos mensuales; objetivos de ahorro; historial con buscador y filtros; CSV; SQLite; datos separados por
+  usuario; modo claro y oscuro. `npm test` 91 de 91 y recorrido en navegador (`scripts/capturas-navegador.mjs`) con
+  capturas en la rama `buzon` (`buzon/CAPTURAS/app-nexo/`). Despliegue preparado (`render.yaml`, `docs/DESPLIEGUE.md`),
+  sin publicar. En curso (PR #5).
 
 ## Próximo paso
 
-Cuando se fusione el PR #4: comprobar que "Pruebas", "Secretos" y "Aviso de main" salen en verde en `main`, y
-después la comprobación final de la instalación en un hilo nuevo (skill `instalar-sistema`). Luego, tarea 4 de
-`docs/PLAN.md`.
+Revisión y fusión del PR de la tarea 4 (lo fusiona Adrian). Para verla en el móvil, Adrian decide si la publica en
+Render (gratis, pero los datos se borran tras 15 minutos sin uso) o la prueba en su ordenador (`docs/DESPLIEGUE.md`).
 
 ### Revisores por PR
 
