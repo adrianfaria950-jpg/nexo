@@ -17,6 +17,7 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 - RECIBIDO (22:35): Adrian elige A en la tarjeta (copiar scripts y mantener delegación).
 - PR (22:37): commit 7b33d2f, `npm test` 10 de 10, PR #3 pasado a listo. Revisión: revisor-general ×2 (2.ª: P0 0 / P1 0 / P2 0 / P3 5). Esperando a Codex.
 - Codex ronda 1 (22:40, sobre 7b33d2f): 2 P1 (registrar el error en docs/ERRORES.md; pruebas de los límites de despertares). Corregidos en d996a09 y 42da65b, `npm test` 22 de 22, revisados por revisor-general (P0 0 / P1 0, 4 P3). Pedida la ronda 2.
+- Codex ronda 2 (22:44, sobre 42da65b): 2 P2. Corregido el de los enlaces simbólicos en los guiones (2a002e3); el de cambios y rondas de despertares va a docs/LIMPIEZA.md (viene de las plantillas; avisado el coordinador). Detalles en 5e8dbc0. `npm test` 24 de 24. Revisión de la corrección: revisor-general (P0 0 / P1 0 / P2 0 / P3 3). Pedida la ronda 3 (la última).
 
 ## 🤖 PASO-6 (buzón) — 19-12-2026, 22:16 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
