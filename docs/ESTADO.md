@@ -15,7 +15,7 @@ Historial del proyecto: se actualiza al terminar cada tarea.
 - Tarea 4: aplicación web de finanzas personales Nexo (`app/`, `public/`, D4): registro, entrada y salida; panel con
   saldo, ingresos, gastos y ahorro del mes; transacciones (crear, editar, borrar); categorías; gráficos interactivos;
   presupuestos mensuales; objetivos de ahorro; historial con buscador y filtros; CSV; SQLite; datos separados por
-  usuario; modo claro y oscuro. `npm test` 89 de 89 y recorrido en navegador (`scripts/capturas-navegador.mjs`) con
+  usuario; modo claro y oscuro. `npm test` 91 de 91 y recorrido en navegador (`scripts/capturas-navegador.mjs`) con
   capturas en la rama `buzon` (`buzon/CAPTURAS/app-nexo/`). Despliegue preparado (`render.yaml`, `docs/DESPLIEGUE.md`),
   sin publicar. En curso (PR #5).
 

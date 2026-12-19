@@ -53,6 +53,7 @@ decisión que cambia otra no la borra: dice "sustituye a la Dn" y la Dn dice "su
 - **Por qué:** la prueba `tests/base.test.mjs` exige que `package.json` no tenga dependencias, y menos piezas de
   terceros es menos riesgo en un repositorio público. `node:sqlite` viene con Node.js 22.13 o más nuevo (todavía
   marcado como "experimental" por Node.js: se oculta el aviso al arrancar con `npm start`).
+- **Buscador:** no distingue tildes, eñes ni mayúsculas ("nandu" encuentra "Ñandú"; también "ano" encuentra "año").
 - **Límite conocido:** en el plan gratuito de Render la base de datos se borra cuando el servicio se apaga (15 minutos
   sin visitas). Ver `docs/DESPLIEGUE.md`.
 - **Aprobada por:** orden del supervisor por delegación de Adrian ("elige libremente las tecnologías", 19-12-2026, 23:13)

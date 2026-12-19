@@ -499,11 +499,47 @@ test('el buscador no distingue tildes, eñes ni mayúsculas', async () => {
   assert.equal(await q('ñandú'), 1);
   assert.equal(await q('nandu'), 1);
   assert.equal(await q('alimentacion'), 0);
+  await c.pedir('POST', '/api/transacciones', { tipo: 'gasto', importe: '5', fecha: '2026-12-01', categoria_id: c.cat('Alimentación'), descripcion: 'compra' });
+  assert.equal(await q('ALIMENTACION'), 1, 'también busca por el nombre de la categoría sin tildes');
+});
+
+test('con dos proxies de confianza, la IP es la penúltima de X-Forwarded-For', async () => {
+  const bd2 = abrirBd(':memory:');
+  const s2 = crearServidor({ bd: bd2, publico, detrasDeProxy: 2, ahora: () => reloj });
+  await new Promise((r) => s2.listen(0, '127.0.0.1', r));
+  const base2 = `http://127.0.0.1:${s2.address().port}`;
+  try {
+    for (let i = 0; i < 30; i++) {
+      await fetch(`${base2}/api/entrar`, { method: 'POST', headers: { 'X-Nexo': '1', 'Content-Type': 'application/json', 'X-Forwarded-For': `10.0.0.${i}, 7.7.7.7, 172.16.0.${i}` }, body: JSON.stringify({ email: `y${i}@example.com`, clave: 'mala' }) });
+    }
+    const filas = bd2.prepare("SELECT clave, fallos FROM intentos_entrada WHERE clave LIKE 'ip:%'").all();
+    assert.deepEqual(filas.map((f) => [f.clave, f.fallos]), [['ip:7.7.7.7', 30]]);
+  } finally {
+    s2.close();
+    bd2.close();
+  }
+});
+
+test('los intentos de más de 15 minutos se borran de la base de datos', async () => {
+  bd.prepare('DELETE FROM intentos_entrada').run();
+  const c = new Cliente();
+  await c.pedir('POST', '/api/entrar', { email: 'viejo@example.com', clave: 'mala' });
+  const antes = reloj;
+  reloj += 16 * 60 * 1000;
+  try {
+    await c.pedir('POST', '/api/entrar', { email: 'nuevo@example.com', clave: 'mala' });
+    const claves = bd.prepare('SELECT clave FROM intentos_entrada').all().map((f) => f.clave);
+    assert.ok(!claves.includes('email:viejo@example.com'));
+    assert.ok(claves.includes('email:nuevo@example.com'));
+  } finally {
+    reloj = antes;
+    bd.prepare('DELETE FROM intentos_entrada').run();
+  }
 });
 
 test('detrás de un proxy, la IP inventada en X-Forwarded-For no salta el límite; con HTTPS manda HSTS y cookie Secure', async () => {
   const bd2 = abrirBd(':memory:');
-  const s2 = crearServidor({ bd: bd2, publico, detrasDeProxy: true, cookieSegura: true, ahora: () => reloj });
+  const s2 = crearServidor({ bd: bd2, publico, detrasDeProxy: 1, cookieSegura: true, ahora: () => reloj });
   await new Promise((r) => s2.listen(0, '127.0.0.1', r));
   const base2 = `http://127.0.0.1:${s2.address().port}`;
   try {

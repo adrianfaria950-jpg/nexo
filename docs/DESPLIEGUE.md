@@ -9,8 +9,9 @@
    solo para pruebas en casa.
 
 Variables (ninguna es secreta; todas opcionales): `PORT`, `NEXO_BD` (archivo de la base de datos),
-`NEXO_COOKIE_SEGURA=1` (cookie de sesión solo por HTTPS: ponerla siempre que haya HTTPS) y `NEXO_DETRAS_DE_PROXY=1`
-(si hay un proxy delante que pone `X-Forwarded-For`, como en Render).
+`NEXO_COOKIE_SEGURA=1` (cookie de sesión solo por HTTPS: ponerla siempre que haya HTTPS) y `NEXO_DETRAS_DE_PROXY=N`
+(cuántos proxies de confianza hay delante que añaden un valor a `X-Forwarded-For`; la IP del cliente es el valor N
+contando desde el final; por defecto 0, que usa la IP de la conexión).
 
 ## En Render (gratis), preparado pero NO publicado
 
@@ -28,5 +29,11 @@ para guardar datos de verdad.
 
 **Para guardar datos de verdad (RECOMENDACIÓN, cuesta dinero o pide otra tarea):** un plan de pago de Render con disco
 (`NEXO_BD` dentro del disco), o cambiar la base de datos a un servicio que guarde los datos (otra tarea).
+
+**IP del cliente en Render (HIPÓTESIS, sin documentación oficial):** según usuarios de la comunidad de Render
+(<https://community.render.com/t/accessing-client-ips-in-a-node-express-app/36282>), su proxy conserva lo que manda el
+cliente en `X-Forwarded-For` y añade un valor al final. `render.yaml` usa `NEXO_DETRAS_DE_PROXY=1` (el último valor).
+Antes de usarla de verdad hay que comprobar, con dos móviles distintos, que el límite de intentos no cuenta a todos
+como la misma IP; si así fuera, poner `2`.
 
 **Publicar es decisión de Adrian:** el repositorio es público y la app pide correo y contraseña a quien la use.

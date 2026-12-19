@@ -458,7 +458,12 @@ async function vistaTransacciones() {
         estado.categorias.find((c) => String(c.id) === f.categoria)?.tipo !== v) f.categoria = '';
   };
   let espera = 0;
+  // Si la vista se repinta entera antes de que salte la espera del buscador, la búsqueda pendiente no se aplica.
+  estado.limpiar.push(() => clearTimeout(espera));
   const zonaLista = el('section', { class: 'tarjeta seccion' });
+  // "Quitar filtros" solo se ve si hay algún filtro (lo actualiza pintarLista, también al escribir en el buscador).
+  const quitarFiltros = el('div', { style: { marginTop: '12px' } }, el('button', { type: 'button', class: 'btn btn-pequeno btn-fantasma', on: { click: () => {
+    Object.assign(f, { ...FILTROS_VACIOS, orden: f.orden }); refrescar(); } } }, icono('filtro'), 'Quitar filtros'));
   const exportar = el('a', { class: 'btn', download: '', on: { click: () => avisar('Descargando el CSV con las transacciones filtradas.') } }, icono('descargar'), 'Exportar CSV');
 
   /** Pide la lista y repinta SOLO la lista (los filtros y el buscador no se tocan, así no se pierde lo que se escribe). */
@@ -476,7 +481,8 @@ async function vistaTransacciones() {
     paramsCsv.delete('orden');
     exportar.href = `/api/exportar.csv?${paramsCsv}`;
     const hayFiltros = ['q', 'tipo', 'categoria', 'desde', 'hasta', 'min', 'max'].some((k) => f[k] !== '');
-    const irA = (n) => { f.pagina = n; pintarLista().then(() => window.scrollTo(0, 0)); };
+    quitarFiltros.hidden = !hayFiltros;
+    const irA = (n) => { f.pagina = n; pintarLista().then(() => window.scrollTo(0, 0)).catch((err) => avisar(err.message, true)); };
     zonaLista.replaceChildren(
       el('div', { class: 'totales', role: 'status' },
         el('span', {}, el('strong', { text: datos.total.toLocaleString('es-ES') }), datos.total === 1 ? ' transacción' : ' transacciones'),
@@ -515,8 +521,7 @@ async function vistaTransacciones() {
       sel('Orden', 'orden', [['fecha_desc', 'Más recientes'], ['fecha_asc', 'Más antiguas'], ['importe_desc', 'Importe mayor'], ['importe_asc', 'Importe menor']]
         .map(([v, t]) => el('option', { value: v, text: t, selected: f.orden === v })))),
     el('div', { class: 'filtros-mas' }, entradaFecha('Desde', 'desde'), entradaFecha('Hasta', 'hasta'), entradaImporte('Importe mínimo (€)', 'min'), entradaImporte('Importe máximo (€)', 'max')),
-    el('div', { style: { marginTop: '12px' } }, el('button', { type: 'button', class: 'btn btn-pequeno btn-fantasma', on: { click: () => {
-      Object.assign(f, { ...FILTROS_VACIOS, orden: f.orden }); refrescar(); } } }, icono('filtro'), 'Quitar filtros')));
+    quitarFiltros);
 
   await pintarLista();
   return el('div', {}, cabecera('Transacciones', 'Historial completo, con buscador y filtros.', exportar, botonNueva()), filtros, zonaLista);

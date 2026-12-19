@@ -123,17 +123,22 @@ try {
   await pagina.getByText('Transacción eliminada.').waitFor();
   comprobar(await pagina.getByText('Regalo de cumpleaños').count() === 0, 'eliminar una transacción con confirmación');
 
-  // Buscador y filtros.
-  await pagina.getByLabel('Buscar').fill('alquiler');
-  await pagina.waitForResponse((r) => r.url().includes('q=alquiler'));
-  await pagina.locator('.totales').getByText('12').waitFor();
-  comprobar((await pagina.locator('.mov').count()) === 12, 'el buscador encuentra los 12 alquileres');
+  // Buscador y filtros. Las respuestas de búsqueda se retrasan 800 ms (red lenta) para escribir mientras llegan.
+  await pagina.route(/\/api\/transacciones\?.*q=/, async (ruta) => { await new Promise((r) => setTimeout(r, 800)); await ruta.continue(); });
+  const respuestaB = pagina.waitForResponse((r) => r.url().includes('q=alquiler+x'));
+  await pagina.getByLabel('Buscar').pressSequentially('alquiler', { delay: 20 });
+  await pagina.waitForTimeout(450); // la búsqueda "alquiler" ya ha salido y su respuesta aún no ha llegado
+  await pagina.keyboard.type(' x', { delay: 20 });
+  await respuestaB; // la respuesta de "alquiler" llega antes y se descarta por vieja; vale la de "alquiler x"
+  await pagina.getByText('Ninguna transacción coincide').waitFor();
+  comprobar((await pagina.getByLabel('Buscar').inputValue()) === 'alquiler x', 'lo escrito mientras llegaba la respuesta no se pierde');
   comprobar(await pagina.evaluate(() => document.activeElement?.getAttribute('aria-label') === 'Buscar'), 'el buscador no pierde el foco al llegar los resultados');
-  await pagina.getByLabel('Buscar').pressSequentially(' x', { delay: 20 });
-  await pagina.waitForResponse((r) => r.url().includes('q=alquiler+x'));
-  comprobar((await pagina.getByLabel('Buscar').inputValue()) === 'alquiler x', 'lo que se escribe mientras busca no se pierde');
+  const respuestaC = pagina.waitForResponse((r) => /q=alquiler(&|$)/.test(r.url()));
   await pagina.getByLabel('Buscar').fill('alquiler');
-  await pagina.waitForResponse((r) => r.url().endsWith('q=alquiler') || r.url().includes('q=alquiler&'));
+  await respuestaC;
+  await pagina.locator('.mov').nth(11).waitFor();
+  comprobar((await pagina.locator('.mov').count()) === 12, 'el buscador encuentra los 12 alquileres');
+  await pagina.unroute(/\/api\/transacciones\?.*q=/);
   await pagina.screenshot({ path: join(salida, 'ordenador-transacciones.png'), fullPage: true });
   const descarga = pagina.waitForEvent('download');
   await pagina.getByRole('link', { name: 'Exportar CSV' }).click();
@@ -142,13 +147,23 @@ try {
   const contenido = readFileSync(csv, 'utf8');
   comprobar(contenido.split('\r\n').filter(Boolean).length === 13 && contenido.includes('Alquiler'), 'el CSV exporta las 12 transacciones filtradas y la cabecera');
   await pagina.getByRole('button', { name: 'Quitar filtros' }).click();
+  const conCategoria = pagina.waitForResponse((r) => r.url().includes('categoria='));
   await pagina.getByLabel('Categoría').selectOption({ label: 'Vivienda (gasto)' });
+  await conCategoria;
   await pagina.locator('.totales').getByText('12').waitFor();
+  const soloIngresos = pagina.waitForResponse((r) => r.url().includes('tipo=ingreso'));
   await pagina.getByLabel('Tipo').selectOption('ingreso');
-  await pagina.waitForResponse((r) => r.url().includes('tipo=ingreso'));
-  await pagina.getByRole('heading', { name: 'Transacciones' }).waitFor();
-  comprobar((await pagina.locator('.mov').count()) > 0, 'al pasar a "Solo ingresos" se quita la categoría de gastos del filtro (la lista no queda vacía)');
+  const respuesta = await soloIngresos;
+  comprobar(!respuesta.url().includes('categoria='), 'al pasar a "Solo ingresos" se quita la categoría de gastos del filtro');
+  await pagina.locator('.mov', { hasText: 'Nómina mensual' }).first().waitFor();
+  comprobar((await pagina.getByLabel('Categoría').inputValue()) === '' && (await pagina.locator('.mov', { hasText: 'Alquiler' }).count()) === 0, 'la lista enseña los ingresos y el desplegable de categoría vuelve a "Todas"');
   await pagina.getByRole('button', { name: 'Quitar filtros' }).click();
+
+  // "Saltar al contenido" lleva el foco al contenido sin cambiar de sección.
+  await pagina.keyboard.press('Home');
+  await pagina.evaluate(() => document.querySelector('.saltar').focus());
+  await pagina.keyboard.press('Enter');
+  comprobar(pagina.url().endsWith('#/transacciones') && await pagina.evaluate(() => document.activeElement?.id === 'principal'), '"Saltar al contenido" lleva el foco al contenido y no cambia de sección');
 
   await pagina.getByRole('link', { name: 'Presupuestos' }).first().click();
   await pagina.getByRole('heading', { name: 'Presupuestos', exact: true }).waitFor();

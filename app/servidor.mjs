@@ -77,10 +77,11 @@ function leerPublicos(carpeta) {
  * @param {import('node:sqlite').DatabaseSync} opciones.bd base de datos abierta con abrirBd()
  * @param {string} opciones.publico carpeta de la aplicación (public/)
  * @param {boolean} [opciones.cookieSegura] cookie solo por HTTPS (en producción, true)
- * @param {boolean} [opciones.detrasDeProxy] leer la IP del cliente de X-Forwarded-For (Render y similares)
+ * @param {number} [opciones.detrasDeProxy] cuántos proxies de confianza hay delante (0 = ninguno). Con N, la IP del
+ *   cliente es el valor N contando desde el final de X-Forwarded-For (los de la izquierda los puede inventar el cliente).
  * @param {() => number} [opciones.ahora] reloj en milisegundos (las pruebas lo cambian)
  */
-export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy = false, ahora = Date.now }) {
+export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy = 0, ahora = Date.now }) {
   const archivos = leerPublicos(publico);
   const c = consultas(bd);
 
@@ -131,9 +132,10 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
   /** IP del cliente (para limitar los intentos de entrar). */
   function ipDe(pet) {
     if (detrasDeProxy) {
-      // El ÚLTIMO valor lo pone el proxy de confianza; los anteriores los puede inventar quien hace la petición.
+      // Cada proxy de confianza AÑADE un valor al final; los de la izquierda los puede inventar quien hace la petición.
       const xff = String(pet.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-      if (xff.length) return xff[xff.length - 1].slice(0, 64);
+      const valor = xff[xff.length - Number(detrasDeProxy)];
+      if (valor) return valor.slice(0, 64);
     }
     return pet.socket.remoteAddress ?? 'desconocida';
   }

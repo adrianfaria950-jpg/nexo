@@ -2,7 +2,7 @@
 //   PORT                  puerto (por defecto 3000)
 //   NEXO_BD               archivo de la base de datos (por defecto datos/nexo.db)
 //   NEXO_COOKIE_SEGURA    "1" para que la cookie de sesión solo viaje por HTTPS (poner en producción)
-//   NEXO_DETRAS_DE_PROXY  "1" si hay un proxy delante (Render y similares) que pone X-Forwarded-For
+//   NEXO_DETRAS_DE_PROXY  cuántos proxies de confianza hay delante que añaden X-Forwarded-For (por defecto 0)
 import { fileURLToPath } from 'node:url';
 import { abrirBd } from './bd.mjs';
 import { crearServidor } from './servidor.mjs';
@@ -16,7 +16,7 @@ const servidor = crearServidor({
   bd,
   publico: `${raiz}public`,
   cookieSegura: process.env.NEXO_COOKIE_SEGURA === '1',
-  detrasDeProxy: process.env.NEXO_DETRAS_DE_PROXY === '1',
+  detrasDeProxy: Math.max(0, Number.parseInt(process.env.NEXO_DETRAS_DE_PROXY ?? '0', 10) || 0),
 });
 
 servidor.listen(puerto, () => {
