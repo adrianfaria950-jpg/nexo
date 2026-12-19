@@ -8,6 +8,11 @@ Lo más nuevo va arriba. Lo antiguo se mueve al archivo, entero, y no se borra.
 
 Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-ARCHIVO.md), enteras y sin borrar nada. Aquí solo quedan los avisos, las tareas abiertas y las de un PR que sigue abierto.
 
+## 🤖 APP-NEXO (app de finanzas personales, prueba de comparación) — 19-12-2026, 23:13 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
+
+- RECIBIDO (23:13): orden del supervisor (por delegación de Adrian, 23:13) con la instrucción literal de Adrian: crear desde cero la app web de finanzas personales "Nexo" (registro y sesión, panel, transacciones, categorías, gráficos, presupuestos, objetivos, historial con filtros, CSV, base de datos, datos separados por usuario, modo claro y oscuro). "Adelante" para todo; una sola pregunta al final. Lista para desplegar, sin publicar.
+- HORA DE INICIO: 23:13 (hora de Madrid, la del mensaje; `TZ=Europe/Madrid date` al empezar el hilo: 23:13:01).
+
 ## 🤖 PASO-8 (comprobaciones de GitHub) — 19-12-2026, 22:49 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
 - RECIBIDO (22:52): "adelante" del paso 8 de Adrian en el chat del proyecto: un solo PR, sin preguntar la lista.
