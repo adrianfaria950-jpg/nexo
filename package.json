@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Proyecto de prueba del sistema de trabajo de sistema-agentes. Explicación de los scripts: docs/sistema/GITHUB.md de sistema-agentes.",
+  "description": "Nexo: aplicación web de finanzas personales (proyecto de prueba del sistema de trabajo de sistema-agentes). Explicación de los scripts de pruebas: docs/sistema/GITHUB.md de sistema-agentes.",
   "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning app/inicio.mjs",
     "test": "node --test --test-reporter=spec tests/*.test.mjs",
     "test:resumen": "node scripts/resumen-pruebas.mjs tests/*.test.mjs",
     "test:juntas": "node --test --test-reporter=spec --test-concurrency=2 --test-skip-pattern=\"$npm_package_config_pruebas_solas\" tests/*.test.mjs",
@@ -12,5 +13,8 @@
   },
   "config": {
     "pruebas_solas": "mide el tiempo|no pasa de 1 s"
+  },
+  "engines": {
+    "node": ">=22.13"
   }
 }
