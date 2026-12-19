@@ -112,6 +112,7 @@ class ErrorApi extends Error {
 
 /** Llama a la API. Lleva la cabecera X-Nexo (protección contra peticiones de otras webs). */
 async function api(metodo, ruta, datos) {
+  const generacion = estado.generacion;
   const opciones = { method: metodo, headers: { 'X-Nexo': '1' }, credentials: 'same-origin' };
   if (datos !== undefined) {
     opciones.headers['Content-Type'] = 'application/json';
@@ -125,7 +126,8 @@ async function api(metodo, ruta, datos) {
   }
   const cuerpo = await respuesta.json().catch(() => ({}));
   if (!respuesta.ok) {
-    if (respuesta.status === 401 && estado.usuario && ruta !== 'entrar') {
+    // Un 401 tardío de una sesión anterior no saca a la persona que ha entrado después.
+    if (respuesta.status === 401 && estado.usuario && ruta !== 'entrar' && generacion === estado.generacion) {
       reiniciarEstado();
       pintarAcceso('entrar');
     }
@@ -146,11 +148,14 @@ const estado = {
   filtros: { ...FILTROS_VACIOS },
   /** Funciones para limpiar la vista anterior (oyentes de gráficos). */
   limpiar: [],
+  /** Sube cada vez que se sale: una respuesta que llega tarde de la sesión anterior se descarta. */
+  generacion: 0,
 };
 
 /** Vuelve al estado del principio (al salir): la persona siguiente no ve lo que buscó ni filtró la anterior. */
 function reiniciarEstado() {
   Object.assign(estado, { usuario: null, categorias: [], mesPanel: mesActual(), mesPresupuestos: mesActual(), periodo: 12, filtros: { ...FILTROS_VACIOS } });
+  estado.generacion += 1;
 }
 const raiz = document.getElementById('raiz');
 
@@ -270,10 +275,18 @@ function campo(texto, entrada, ayuda) {
 // ---------- Estructura de la aplicación ----------
 
 async function arrancarApp() {
+  const generacion = estado.generacion;
   await cargarCategorias();
+  if (generacion !== estado.generacion || !estado.usuario) return; // se salió mientras cargaba
   const enlaces = (clase) => Object.entries(VISTAS).map(([id, v]) => el('a', { href: `#/${id}`, 'data-vista': id, class: clase }, icono(v.icono), el('span', { text: v.titulo })));
   const salir = async () => {
-    try { await api('POST', 'salir'); } catch { /* aunque falle, se sale en esta pantalla */ }
+    try {
+      await api('POST', 'salir');
+    } catch (err) {
+      // 401: la sesión ya no existía (api() ya ha vuelto a la entrada). Otro fallo: la sesión sigue abierta en el servidor,
+      // así que no se dice que se ha cerrado; la persona puede volver a intentarlo.
+      if (err.estado !== 401) { avisar(`No se ha podido cerrar la sesión. ${err.message}`, true); return; }
+    }
     reiniciarEstado();
     pintarAcceso('entrar');
     avisar('Has cerrado la sesión.');
@@ -301,7 +314,11 @@ async function arrancarApp() {
 }
 
 async function cargarCategorias() {
-  estado.categorias = (await api('GET', 'categorias')).categorias;
+  const generacion = estado.generacion;
+  const { categorias } = await api('GET', 'categorias');
+  // Si mientras tanto se salió (y quizá entró otra persona), estas categorías ya no son de la sesión actual.
+  if (generacion !== estado.generacion) return;
+  estado.categorias = categorias;
   // Un filtro con una categoría que ya no existe dejaría la lista vacía sin motivo visible.
   const f = estado.filtros;
   if (f.categoria && f.categoria !== 'ninguna' && !estado.categorias.some((c) => String(c.id) === f.categoria)) f.categoria = '';
@@ -571,10 +588,13 @@ function formTransaccion(t = null) {
     }
     if (!fecha.value) { error.textContent = 'Elige una fecha.'; fecha.focus(); return; }
     guardar.disabled = true;
+    const ventana = modalAbierto; // la ventana de este formulario
+    const generacion = estado.generacion;
     try {
       const datos = { tipo, importe: importe.value.trim(), fecha: fecha.value, categoria_id: categoria.value ? Number(categoria.value) : null, descripcion: descripcion.value };
       if (t) await api('PUT', `transacciones/${t.id}`, datos); else await api('POST', 'transacciones', datos);
-      cerrarModal();
+      if (generacion !== estado.generacion) return; // se salió mientras se guardaba
+      cerrarModalSi(ventana);
       avisar(t ? 'Transacción actualizada.' : 'Transacción añadida.');
       refrescar();
     } catch (err) {
@@ -736,10 +756,13 @@ function formObjetivo(o = null) {
     if (!IMPORTE.test(meta.value.trim()) || /^0+([.,]0+)?$/.test(meta.value.trim())) { error.textContent = 'Escribe una meta mayor que 0.'; meta.focus(); return; }
     if (ahorrado.value.trim() && !IMPORTE.test(ahorrado.value.trim())) { error.textContent = 'Lo ahorrado tiene que ser un importe (o 0).'; ahorrado.focus(); return; }
     guardar.disabled = true;
+    const ventana = modalAbierto; // la ventana de este formulario
+    const generacion = estado.generacion;
     try {
       const datos = { nombre: nombre.value, meta: meta.value.trim(), ahorrado: ahorrado.value.trim() || '0', fecha_limite: fecha.value || null, color: color.value };
       if (o) await api('PUT', `objetivos/${o.id}`, datos); else await api('POST', 'objetivos', datos);
-      cerrarModal();
+      if (generacion !== estado.generacion) return; // se salió mientras se guardaba
+      cerrarModalSi(ventana);
       avisar(o ? 'Objetivo actualizado.' : 'Objetivo creado.');
       refrescar();
     } catch (err) { error.textContent = err.message; } finally { guardar.disabled = false; }
@@ -760,9 +783,12 @@ function formAportar(o, retirar) {
     error.textContent = '';
     if (!IMPORTE.test(importe.value.trim()) || /^0+([.,]0+)?$/.test(importe.value.trim())) { error.textContent = 'Escribe un importe mayor que 0.'; importe.focus(); return; }
     guardar.disabled = true;
+    const ventana = modalAbierto; // la ventana de este formulario
+    const generacion = estado.generacion;
     try {
       const r = await api('POST', `objetivos/${o.id}/aportar`, { importe: importe.value.trim(), retirar });
-      cerrarModal();
+      if (generacion !== estado.generacion) return; // se salió mientras se guardaba
+      cerrarModalSi(ventana);
       const llega = !retirar && o.ahorrado_cent < o.meta_cent && r.objetivo.ahorrado_cent >= r.objetivo.meta_cent;
       avisar(llega ? `¡Has llegado a tu meta «${o.nombre}»!` : retirar ? 'Retirada apuntada.' : 'Aportación apuntada.');
       refrescar();
@@ -808,11 +834,14 @@ function formCategoria(c, tipo) {
     error.textContent = '';
     if (!nombre.value.trim()) { error.textContent = 'Escribe un nombre.'; nombre.focus(); return; }
     guardar.disabled = true;
+    const ventana = modalAbierto; // la ventana de este formulario
+    const generacion = estado.generacion;
     try {
       const datos = { nombre: nombre.value, color: color.value, tipo };
       if (c) await api('PUT', `categorias/${c.id}`, datos); else await api('POST', 'categorias', datos);
       await cargarCategorias();
-      cerrarModal();
+      if (generacion !== estado.generacion) return; // se salió mientras se guardaba
+      cerrarModalSi(ventana);
       avisar(c ? 'Categoría actualizada.' : 'Categoría creada.');
       refrescar();
     } catch (err) { error.textContent = err.message; } finally { guardar.disabled = false; }
@@ -850,6 +879,11 @@ function abrirModal(titulo, contenido, foco) {
   (foco ?? modal.querySelector('button, input'))?.focus();
 }
 
+/** Cierra la ventana `cual` solo si sigue siendo la abierta (no otra que se abrió mientras se guardaba). */
+function cerrarModalSi(cual) {
+  if (cual && modalAbierto === cual) cerrarModal();
+}
+
 function cerrarModal() {
   if (!modalAbierto) return;
   const { fondo, teclas, anterior } = modalAbierto;
@@ -866,7 +900,8 @@ function confirmar(titulo, texto, boton, accion) {
   const aceptar = el('button', { type: 'button', class: 'btn btn-peligro', text: boton });
   aceptar.addEventListener('click', async () => {
     aceptar.disabled = true;
-    try { await accion(); cerrarModal(); } catch (err) { error.textContent = err.message; aceptar.disabled = false; }
+    const ventana = modalAbierto;
+    try { await accion(); cerrarModalSi(ventana); } catch (err) { error.textContent = err.message; aceptar.disabled = false; }
   });
   const cancelar = el('button', { type: 'button', class: 'btn btn-fantasma', text: 'Cancelar', on: { click: cerrarModal } });
   abrirModal(titulo, el('div', {}, el('p', { class: 'ayuda', style: { fontSize: '15px' }, text: texto }), error, el('div', { class: 'modal-botones' }, cancelar, aceptar)), cancelar);

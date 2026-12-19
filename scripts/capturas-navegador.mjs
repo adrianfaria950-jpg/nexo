@@ -39,7 +39,13 @@ try {
   const ctx = await navegador.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'es-ES', colorScheme: 'light' });
   const pagina = await ctx.newPage();
   let esperado401 = false;
-  pagina.on('console', (m) => { if (m.type() === 'error' && !(esperado401 && m.text().includes('401'))) errores.push(`consola: ${m.text()}`); });
+  let esperadoSinRed = false;
+  pagina.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    if (esperado401 && m.text().includes('401')) return;
+    if (esperadoSinRed && m.text().includes('ERR_FAILED')) return;
+    errores.push(`consola: ${m.text()}`);
+  });
   pagina.on('pageerror', (e) => errores.push(`error de la página: ${e.message}`));
 
   await pagina.goto(base);
@@ -123,6 +129,25 @@ try {
   await pagina.getByText('Transacción eliminada.').waitFor();
   comprobar(await pagina.getByText('Regalo de cumpleaños').count() === 0, 'eliminar una transacción con confirmación');
 
+  // Guardar lento: se cierra la ventana con Esc y se abre otra antes de que llegue la respuesta (aviso de Codex).
+  // La respuesta del primer guardado no debe cerrar la ventana nueva ni perder lo que se escribe en ella.
+  await pagina.route('**/api/transacciones', async (ruta) => {
+    if (ruta.request().method() === 'POST') await new Promise((r) => setTimeout(r, 1000));
+    await ruta.continue();
+  });
+  await pagina.getByRole('button', { name: 'Nueva transacción' }).first().click();
+  await pagina.getByLabel('Importe (€)').fill('1');
+  await pagina.getByLabel('Descripción (opcional)').fill('Guardado lento');
+  await pagina.getByRole('button', { name: 'Añadir' }).click();
+  await pagina.keyboard.press('Escape');
+  await pagina.getByRole('button', { name: 'Nueva transacción' }).first().click();
+  await pagina.getByLabel('Descripción (opcional)').fill('Lo que escribo ahora');
+  await pagina.getByText('Transacción añadida.').waitFor();
+  comprobar(await pagina.getByRole('dialog').isVisible() && (await pagina.getByLabel('Descripción (opcional)').inputValue()) === 'Lo que escribo ahora',
+    'la respuesta de un guardado lento no cierra la ventana que se abrió después');
+  await pagina.keyboard.press('Escape');
+  await pagina.unroute('**/api/transacciones');
+
   // Buscador y filtros. Las respuestas de búsqueda se retrasan 800 ms (red lenta) para escribir mientras llegan.
   await pagina.route(/\/api\/transacciones\?.*q=/, async (ruta) => { await new Promise((r) => setTimeout(r, 800)); await ruta.continue(); });
   const respuestaB = pagina.waitForResponse((r) => r.url().includes('q=alquiler+x'));
@@ -188,6 +213,16 @@ try {
   comprobar(await pagina.evaluate(() => document.documentElement.dataset.tema) === 'oscuro', 'el modo oscuro se guarda al recargar');
   await pagina.screenshot({ path: join(salida, 'ordenador-panel-oscuro.png'), fullPage: true });
 
+  // Cerrar sesión sin conexión: no se anuncia como cerrada (la sesión sigue viva en el servidor) (aviso de Codex).
+  let sinRedSalir = true;
+  await pagina.route('**/api/salir', (ruta) => (sinRedSalir ? ruta.abort() : ruta.continue()));
+  esperadoSinRed = true; // la petición cortada a propósito escribe un aviso de red en la consola
+  await pagina.locator('.lateral').getByRole('button', { name: 'Salir' }).click();
+  await pagina.getByText('No se ha podido cerrar la sesión').waitFor();
+  comprobar(await pagina.getByRole('heading', { name: 'Entra en Nexo' }).count() === 0, 'si falla la red al salir, no dice que se ha cerrado la sesión y sigue dentro');
+  sinRedSalir = false;
+  esperadoSinRed = false;
+
   // Cerrar sesión.
   await pagina.locator('.lateral').getByRole('button', { name: 'Salir' }).click();
   await pagina.getByRole('heading', { name: 'Entra en Nexo' }).waitFor();
@@ -195,6 +230,46 @@ try {
   esperado401 = true; // el 401 de la línea siguiente lo provoca la prueba a propósito
   const estadoApi = await pagina.evaluate(() => fetch('/api/resumen').then((r) => r.status));
   comprobar(estadoApi === 401, 'después de salir, la API pide sesión (401)');
+
+  // Respuesta tardía de la sesión anterior (aviso de Codex): Alex crea una categoría, la recarga de categorías tarda,
+  // Alex sale y entra otra persona. Las categorías de Alex no deben aparecer en la pantalla de la otra persona.
+  await pagina.getByLabel('Correo electrónico').fill('alex@example.com');
+  await pagina.getByLabel('Contraseña').fill('una-clave-de-prueba');
+  await pagina.getByRole('button', { name: 'Entrar' }).click();
+  await pagina.getByRole('heading', { name: 'Hola, Alex' }).waitFor();
+  await pagina.goto(`${base}/#/categorias`);
+  await pagina.getByRole('heading', { name: 'Categorías', exact: true }).waitFor();
+  let retrasarCategorias = true;
+  await pagina.route('**/api/categorias', async (ruta) => {
+    if (ruta.request().method() !== 'GET' || !retrasarCategorias) { await ruta.continue(); return; }
+    // Se pide ya (con la sesión de Alex) y la respuesta se entrega tarde, cuando ya ha entrado otra persona.
+    retrasarCategorias = false;
+    const respuesta = await ruta.fetch();
+    await new Promise((r) => setTimeout(r, 2500));
+    await ruta.fulfill({ response: respuesta });
+  });
+  await pagina.getByRole('button', { name: 'Añadir' }).last().click();
+  await pagina.getByLabel('Nombre').fill('Privada de Alex');
+  const pidiendoCategorias = pagina.waitForRequest((r) => r.url().endsWith('/api/categorias') && r.method() === 'GET');
+  await pagina.getByRole('button', { name: 'Crear categoría' }).click();
+  await pidiendoCategorias; // la recarga de Alex ya ha salido (con su sesión) antes de pulsar Salir
+  await pagina.keyboard.press('Escape');
+  await pagina.locator('.lateral').getByRole('button', { name: 'Salir' }).click();
+  await pagina.getByRole('heading', { name: 'Entra en Nexo' }).waitFor();
+  await pagina.getByRole('button', { name: 'Crea una cuenta' }).click();
+  await pagina.getByLabel('Nombre').fill('Bea');
+  await pagina.getByLabel('Correo electrónico').fill('bea@example.com');
+  await pagina.getByLabel('Contraseña').fill('otra-clave-de-prueba');
+  await pagina.getByRole('button', { name: 'Crear cuenta' }).click();
+  await pagina.locator('.lateral').getByText('bea@example.com').waitFor(); // la dirección sigue en #/categorias
+  await pagina.waitForTimeout(3000); // ya ha llegado la respuesta tardía de Alex
+  await pagina.getByRole('link', { name: 'Transacciones' }).first().click();
+  await pagina.getByRole('heading', { name: 'Transacciones', exact: true }).waitFor();
+  await pagina.getByRole('button', { name: 'Nueva transacción' }).first().click();
+  const opciones = await pagina.getByRole('dialog').getByLabel('Categoría').locator('option').allTextContents();
+  comprobar(opciones.includes('Alimentación') && !opciones.includes('Privada de Alex'), 'una respuesta tardía de la sesión anterior no enseña sus categorías a la siguiente persona');
+  await pagina.keyboard.press('Escape');
+  await pagina.unroute('**/api/categorias');
   await ctx.close();
 
   // ---------- Otros tamaños de ordenador (lista del supervisor: 1366 × 768 y 1920 × 1080) ----------
