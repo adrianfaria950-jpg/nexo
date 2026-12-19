@@ -34,6 +34,9 @@ decisión que cambia otra no la borra: dice "sustituye a la Dn" y la Dn dice "su
   `COMPROBACIONES_OBLIGATORIAS` será `['Pruebas', 'Buscar secretos (Gitleaks)']`, los nombres de los trabajos de
   `ci.yml` y `secretos.yml` (los comprueba `tests/workflows.test.mjs`). El "Aviso de main" no entra porque no se
   ejecuta en los PR.
+  `scripts/minutos-github.mjs` ya no es copia literal: busca reintentos en las ejecuciones de los dos meses anteriores,
+  no solo del anterior, porque GitHub deja relanzar hasta 30 días después (Codex, ronda 1 del PR #4). La plantilla de
+  sistema-agentes tiene el mismo fallo: se arregla allí.
 - **Por qué:** el paso 8 de la guía, sin lo que nexo no usa todavía.
 - **Aprobada por:** Adrian, en el chat del proyecto (19-12-2026, 22:52): todo el paso 8 en un solo PR, con la lista
   sacada de los nombres de los trabajos y comprobada por el supervisor en el PR.

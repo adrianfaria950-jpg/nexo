@@ -10,7 +10,7 @@ Historial del proyecto: se actualiza al terminar cada tarea.
 - Tarea 2: reglas y documentos del sistema (paso 7): `CLAUDE.md`, `AGENTS.md`, `docs/`, `.claude/` (7 revisores y 4
   skills), `package.json` sin dependencias y 24 pruebas. Terminada y fusionada (PR #3).
 - Tarea 3: comprobaciones de GitHub (paso 8): workflows "Pruebas", "Secretos" y "Aviso de main" (sin Lighthouse),
-  `scripts/minutos-github.mjs` y 51 pruebas. En curso (PR #4).
+  `scripts/minutos-github.mjs` (que busca reintentos en los dos meses anteriores) y 52 pruebas. En curso (PR #4).
 
 ## Próximo paso
 

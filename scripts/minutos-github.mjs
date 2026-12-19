@@ -1,4 +1,5 @@
-// Copia de plantillas/scripts/minutos-github.mjs de sistema-agentes (explicación en docs/sistema/GITHUB.md de sistema-agentes).
+// Copia de plantillas/scripts/minutos-github.mjs de sistema-agentes (explicación en docs/sistema/GITHUB.md de sistema-agentes),
+// con un cambio: busca reintentos en los dos meses anteriores (ver recogerEjecuciones).
 // Contador de minutos: cuántos minutos de GitHub Actions se han gastado en el mes y cuántos el PR de una rama.
 // Lo usa Claude Code para apuntarlo en buzon/ESTADO.md y en la Revisión propia de cada PR (aviso al 70 %).
 //
@@ -143,9 +144,12 @@ export async function todasLasPaginas(ruta, clave, pedir = gh) {
  */
 export async function recogerEjecuciones(mes, REPO, pedir = gh) {
   const ejecuciones = [];
-  // Las ejecuciones creadas el mes anterior solo importan si se relanzaron (o siguieron) este mes: su "updated_at"
-  // cambia con cada intento. Sus trabajos de antes los quita resumenMinutos por la fecha (lección de una revisión de Codex).
-  for (const trozo of trozosDelMes(mesAnterior(mes))) {
+  // Las ejecuciones creadas los dos meses anteriores solo importan si se relanzaron (o siguieron) este mes: su
+  // "updated_at" cambia con cada intento. Sus trabajos de antes los quita resumenMinutos por la fecha (lección de una
+  // revisión de Codex). Dos meses y no uno: GitHub deja relanzar hasta 30 días después, y una ejecución del 31 de enero
+  // se puede relanzar el 1 de marzo (en nexo, PR #4, Codex ronda 1; la plantilla de sistema-agentes mira solo uno).
+  const previos = [mesAnterior(mesAnterior(mes)), mesAnterior(mes)].flatMap(trozosDelMes);
+  for (const trozo of previos) {
     const previas = await todasLasPaginas(`repos/${REPO}/actions/runs?created=${trozo}`, 'workflow_runs', pedir);
     ejecuciones.push(...previas.filter((e) => e.updated_at >= `${mes}-01`));
   }

@@ -181,3 +181,21 @@ test('minutos: el programa entero lee REPOSITORIO y para con un mensaje claro si
     rmSync(fuera, { recursive: true, force: true });
   }
 });
+
+// ---- Propia de nexo (PR #4, Codex ronda 1) ----
+
+test('minutos: cuenta el reintento de una ejecución creada dos meses antes (GitHub deja relanzar hasta 30 días después)', async () => {
+  // Ejecución creada el 31 de enero y relanzada el 1 de marzo: su trabajo de marzo (10 minutos) cuenta en marzo.
+  const trabajos = [
+    { id: 0, started_at: '2027-01-31T23:00:00Z', completed_at: '2027-01-31T23:05:00Z', runner_name: 'r', conclusion: 'success' },
+    { id: 1, started_at: '2027-03-01T00:00:00Z', completed_at: '2027-03-01T00:10:00Z', runner_name: 'r', conclusion: 'success' },
+  ];
+  const pedir = async (ruta) => {
+    if (/runs\/7\/jobs\?filter=all/.test(ruta)) return { total_count: trabajos.length, jobs: trabajos };
+    const creado = new URL(ruta, 'https://x/').searchParams.get('created');
+    const lista = creado === '2027-01-29..2027-01-31' ? [{ id: 7, name: 'CI', head_branch: 'a', updated_at: '2027-03-01T00:10:00Z' }] : [];
+    return { total_count: lista.length, workflow_runs: lista };
+  };
+  const r = resumenMinutos(await recogerEjecuciones('2027-03', 'persona-inventada/mi-proyecto', pedir), 'a', '2027-03');
+  assert.equal(r.total, 10, 'el reintento de marzo cuenta; el intento de enero no');
+});
