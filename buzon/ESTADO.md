@@ -20,3 +20,4 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 - RECIBIDO (22:16): "adelante PASO-6" de Adrian. Creo la rama `buzon` con estos archivos. PR #2 (borrador), rama claude/project-thread-z3fdzs.
 - PR (22:18): [PR #2](https://github.com/adrianfaria950-jpg/nexo/pull/2) pasado a listo (README da1426f; buzón 8761120). Revisión: revisor-general (P0 0 / P1 0 / P2 1 / P3 7), P2 corregido. Sin npm test todavía (llega en el paso 7). Esperando a Codex.
 - TERMINADO (22:19): Codex ronda 1 sin avisos sobre da1426f; sin comentarios del supervisor. PR #2 listo para que lo fusione Adrian.
+- FUSIONADO (22:24): Adrian fusionó el PR #2.
