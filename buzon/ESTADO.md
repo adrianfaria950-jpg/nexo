@@ -39,3 +39,6 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 - PR (22:18): [PR #2](https://github.com/adrianfaria950-jpg/nexo/pull/2) pasado a listo (README da1426f; buzón 8761120). Revisión: revisor-general (P0 0 / P1 0 / P2 1 / P3 7), P2 corregido. Sin npm test todavía (llega en el paso 7). Esperando a Codex.
 - TERMINADO (22:19): Codex ronda 1 sin avisos sobre da1426f; sin comentarios del supervisor. PR #2 listo para que lo fusione Adrian.
 - FUSIONADO (22:24): Adrian fusionó el PR #2.
+
+## 🤖 Comprobación final de la instalación — 19-12-2026, 23:07
+- TERMINADO (19-12-2026, 23:07): sesión nueva sobre main 72156e4. Cargan CLAUDE.md, las 4 skills (cerrar-tarea, instalar-sistema, propuesta, vigia) y los 7 subagentes. El Hook bloquea "git push origin main" (mensaje del Hook del entorno). npm test 52/52; CI de main en verde (Pruebas, Gitleaks, aviso de main). No se cambió código ni main.
