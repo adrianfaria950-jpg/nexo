@@ -18,4 +18,4 @@ detalle de cada paso va en `buzon/ESTADO.md`. Las horas salen de `TZ=Europe/Madr
 | Tarea | Rama | Archivos que toca | Estado | PR | Hora |
 | ----- | ---- | ----------------- | ------ | -- | ---- |
 | PASO-6 | `buzon` y `claude/project-thread-z3fdzs` | `buzon/*`, `README.md` | FUSIONADO | #2 | 19-12-2026, 22:24 |
-| PASO-7 | `claude/project-thread-z3fdzs-paso7` | `CLAUDE.md`, `AGENTS.md`, `.nvmrc`, `.gitignore`, `docs/`, `.claude/`, `package.json`, `scripts/resumen-pruebas.mjs`, `tests/base.test.mjs` | BLOQUEADO | #3 | 19-12-2026, 22:34 |
+| PASO-7 | `claude/project-thread-z3fdzs-paso7` | `CLAUDE.md`, `AGENTS.md`, `.nvmrc`, `.gitignore`, `docs/`, `.claude/`, `package.json`, `scripts/resumen-pruebas.mjs`, `tests/base.test.mjs` | ESPERANDO CI/CODEX | #3 | 19-12-2026, 22:37 |

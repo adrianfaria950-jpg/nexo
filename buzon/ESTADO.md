@@ -14,6 +14,8 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 - RECIBIDO (22:27): "adelante PASO-7, con las dos recomendaciones: copia los 7 revisores y el script test:resumen. En un solo PR." de Adrian.
 - PR (22:34): commits adadcba y b7d51a8 en el PR #3 (borrador). `npm test` 6 de 6. Revisión: revisor-general (P0 0 / P1 1 / P2 4 / P3 6); corregidos los P2 y P3 de texto y la prueba que faltaba.
 - PREGUNTA (22:34): P-001 en `buzon/PREGUNTAS.md` y en el PR #3 (scripts del cierre y delegación del supervisor). Lo decide solo Adrian.
+- RECIBIDO (22:35): Adrian elige A en la tarjeta (copiar scripts y mantener delegación).
+- PR (22:37): commit 7b33d2f, `npm test` 10 de 10, PR #3 pasado a listo. Revisión: revisor-general ×2 (2.ª: P0 0 / P1 0 / P2 0 / P3 5). Esperando a Codex.
 
 ## 🤖 PASO-6 (buzón) — 19-12-2026, 22:16 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
