@@ -23,7 +23,7 @@
 // PR) un cambio más solo cabe si N < 3; además, como mucho 3 CAMBIO después de TERMINADO.
 // Límite conocido: el guion cree lo que dice el registro y lo que el hilo declara (--cambios, --rondas).
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const LIMITES = { reactivaciones: 10, cambios: 3, rondas: 3, intentosPorId: 2 };
@@ -126,4 +126,15 @@ export function main(args) {
   return codigo;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2));
+// Se ejecuta solo cuando es el programa principal. Se comparan las rutas REALES: con un enlace simbólico en la ruta,
+// "process.argv[1]" y "import.meta.url" difieren y, sin esto, el guion saldría 0 sin comprobar nada (aviso P2 de Codex,
+// nexo PR #3). Ante la duda, se ejecuta: nunca se sale en silencio con 0.
+function esPrincipal() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return true;
+  }
+}
+if (esPrincipal()) process.exitCode = main(process.argv.slice(2));

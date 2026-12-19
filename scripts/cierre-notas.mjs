@@ -11,7 +11,7 @@
 //   - [x] 19-12-2026, 12:30 · EMPEZAR: texto → pasada a docs/ESTADO.md   (pasada; el destino acaba en docs/ESTADO.md, DECISIONES.md o ERRORES.md, o en "PR #N (Texto para añadir después)" si el hilo no es el dueño de los documentos, C3)
 // Hace falta al menos una nota EMPEZAR y una LISTO.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const HITOS = ['EMPEZAR', 'BLOQUEADO', 'FALLO', 'DECISIÓN', 'LISTO'];
@@ -71,4 +71,15 @@ export function main(args) {
   return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2));
+// Se ejecuta solo cuando es el programa principal. Se comparan las rutas REALES: con un enlace simbólico en la ruta,
+// "process.argv[1]" y "import.meta.url" difieren y, sin esto, el guion saldría 0 sin comprobar nada (aviso P2 de Codex,
+// nexo PR #3). Ante la duda, se ejecuta: nunca se sale en silencio con 0.
+function esPrincipal() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return true;
+  }
+}
+if (esPrincipal()) process.exitCode = main(process.argv.slice(2));

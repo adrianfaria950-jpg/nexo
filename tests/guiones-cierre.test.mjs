@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -109,3 +109,20 @@ test('despertares: IGNORADO y EN-CURSO no cuentan como reactivación', () => {
 test('despertares: los límites son los de la regla (10 reactivaciones, 3 cambios, 3 rondas, 2 intentos)', () => {
   assert.deepEqual(LIMITES, { reactivaciones: 10, cambios: 3, rondas: 3, intentosPorId: 2 });
 });
+
+// --- Ejecutados por un enlace simbólico: tienen que comprobar igual (antes salían 0 sin mirar nada).
+for (const [guion, argumentos] of [['cierre-notas.mjs', []], ['despertares.mjs', ['--id', 'A-1']]]) {
+  test(`${guion}: ejecutado por un enlace simbólico, un registro raro sigue saliendo 2`, () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'enlace-'));
+    try {
+      const enlace = join(carpeta, guion);
+      symlinkSync(ruta(guion), enlace);
+      const archivo = join(carpeta, 'notas.md');
+      writeFileSync(archivo, 'texto suelto\n');
+      const r = spawnSync(process.execPath, [enlace, archivo, ...argumentos], { encoding: 'utf8' });
+      assert.equal(r.status, 2);
+    } finally {
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+}
