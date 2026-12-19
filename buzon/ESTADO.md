@@ -12,6 +12,7 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 
 - RECIBIDO (23:13): orden del supervisor (por delegación de Adrian, 23:13) con la instrucción literal de Adrian: crear desde cero la app web de finanzas personales "Nexo" (registro y sesión, panel, transacciones, categorías, gráficos, presupuestos, objetivos, historial con filtros, CSV, base de datos, datos separados por usuario, modo claro y oscuro). "Adelante" para todo; una sola pregunta al final. Lista para desplegar, sin publicar.
 - HORA DE INICIO: 23:13 (hora de Madrid, la del mensaje; `TZ=Europe/Madrid date` al empezar el hilo: 23:13:01).
+- PR (23:43): [PR #5](https://github.com/adrianfaria950-jpg/nexo/pull/5) (commits d0a4fdd, 01dd8f3 y 9959857), `npm test` 91 de 91, recorrido en navegador 31 de 31; capturas en [buzon/CAPTURAS/app-nexo/](CAPTURAS/app-nexo/). Revisión: revisor-general (P0 0 / P1 4 / P2 9) + especialista-seguridad (P0 0 / P1 0 / P2 2 / P3 6) + especialista-pruebas (P0 0 / P1 3 / P2 4); corregidos los P1 y P2 de código; revisor-general de la corrección (P0 0 / P1 0 / P2 3 / P3 6), corregidos. Paso a listo y pido Codex.
 
 ## 🤖 PASO-8 (comprobaciones de GitHub) — 19-12-2026, 22:49 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
