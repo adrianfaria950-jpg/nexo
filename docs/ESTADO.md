@@ -2,7 +2,7 @@
 
 Historial del proyecto: se actualiza al terminar cada tarea.
 
-**Última actualización:** 19-12-2026, 22:52
+**Última actualización:** 19-12-2026, 22:58
 
 ## Tareas
 
@@ -27,4 +27,4 @@ y P3) sacándolos de las Revisiones propias y de los comentarios del PR, nunca d
 | -- | --------------- | --------------- | --------- | --------------------- | -------------------- | --------------- | ---------- | ------ |
 | #2 | 1 (al pasar a "listo") | 0 | — | — | — | 1 P2 y 7 P3 | 0 | 0 |
 | #3 | 3 | 2 P1 y 2 P2 | — | — | — | 1 P1, 4 P2 y 6 P3 | 0 | 1 (tarjeta: copiar los guiones del cierre) |
-| #4 | [PENDIENTE: al cerrar] | [PENDIENTE: al cerrar] | 1 P1, 1 P2 y 3 P3 | — | — | 1 P1, 2 P2 y 3 P3 | 0 | 0 |
+| #4 | 3 | 1 P1 y 1 P2 | 1 P1, 1 P2 y 3 P3 | — | — | 1 P1, 2 P2 y 5 P3 | 0 | 1 (tarjeta: APROBADO EJECUCIÓN de Gitleaks) |
