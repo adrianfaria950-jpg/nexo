@@ -41,7 +41,7 @@ description: Comprobaciones para dar una tarea por terminada y aviso final a Adr
 
 ## Supervisor leído y confirmado (B1)
 
-Regla "Leer al supervisor" de `CLAUDE.md` (detalle en `docs/sistema/HILOS.md`). Antes de cada push y antes de escribir
+Regla "Leer al supervisor" de `docs/reglas/HILOS-Y-ORDENES.md` (detalle en `docs/sistema/HILOS.md` de sistema-agentes). Antes de cada push y antes de escribir
 TERMINADO:
 
 1. Relee, con `gh api` y `per_page=100&page=N`, `issues/N/comments`, `pulls/N/comments` y `pulls/N/reviews` del PR, y busca
@@ -111,7 +111,7 @@ comentarios salen con la cuenta de Adrian: el hilo no distingue quién escribe.
 3. **Solo dentro del alcance del PR:** commits en los archivos que ya toca el PR, sus confirmaciones en el PR y su
    registro en el buzón; nada más (no resuelve hilos, no cambia el título, la descripción ni el estado del PR, no pide
    Codex, no lo cierra). Nunca archivos ni acciones reservados: lo que decide solo Adrian (punto 3 de "Supervisor por
-   delegación" de `CLAUDE.md`), las pruebas (también las nuevas del PR) y los guiones de control
+   delegación" de `docs/reglas/HILOS-Y-ORDENES.md`), las pruebas (también las nuevas del PR) y los guiones de control
    (`scripts/despertares.mjs`, `herramientas-supervisor/`, `skills/supervisor/scripts/`). Si se sale: "NO APLICADO ID:
    …, fuera de alcance" (y, si toca lo que decide solo Adrian, se le pregunta). La firma y el ID no autentican: solo
    ordenan el trabajo.

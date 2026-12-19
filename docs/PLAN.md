@@ -13,7 +13,8 @@ Todavía no es una web ni una aplicación real.
 - [x] Tarea 1: buzón del sistema, paso 6 de la guía (PR #2, fusionado)
 - [ ] Tarea 2: reglas y documentos del sistema, paso 7 de la guía (PR #3)
 - [ ] Tarea 3: comprobaciones de GitHub (workflows), paso 8 de la guía
-- [ ] Tarea 4: una página de prueba que solo diga "Nexo"
+- [ ] Tarea 4: una página de prueba que solo diga "Nexo". Antes de empezarla, Adrian decide si se aplican las reglas
+  de web de las plantillas (por ejemplo `noindex` y sin recursos de terceros), porque una página ya es una web.
 
 ## Cambios de orden
 

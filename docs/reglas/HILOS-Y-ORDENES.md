@@ -1,6 +1,6 @@
 # Órdenes grandes, varios hilos y un hilo por tarea
 
-> Texto movido sin cambios desde `CLAUDE.md` (SA-022.2).
+> Copia de `plantillas/docs/reglas/` de sistema-agentes (texto que salió de `CLAUDE.md` en SA-022.2), adaptada a nexo.
 
 - **Varios hilos:** hasta 4 hilos a la vez, y solo en paralelo si no tocan los mismos archivos. Cada hilo
   apunta su tarea, rama y archivos en `buzon/TABLERO.md`. Ver `docs/sistema/HILOS.md` de sistema-agentes.
@@ -9,7 +9,7 @@
   algo, datos personales o de empresas, cambiar seguridad o el Hook, borrar ramas o archivos, o una prueba que siga
   fallando tras 2 intentos. Ver `docs/sistema/ORDENES-GRANDES.md` de sistema-agentes.
 - **Hilo de fusión:** solo con permiso expreso de Adrian para PR concretos, lo abre el coordinador; ejecuta
-  `plantillas/scripts/fusionar-pr.mjs` y fusiona solo si pasan sus 9 condiciones. Un solo hilo de fusión a la vez y los
+  `plantillas/scripts/fusionar-pr.mjs` de sistema-agentes (nexo aún no lo tiene: se copia en la tarea que lo use) y fusiona solo si pasan sus 9 condiciones. Un solo hilo de fusión a la vez y los
   PR de uno en uno. Ver `docs/sistema/GITHUB.md` de sistema-agentes.
 - **Mejoras (vigía):** la skill `/vigia` (`.claude/skills/vigia/SKILL.md`) solo lee y propone
   mejoras en `buzon/MEJORAS.md`. En nexo la regla "Mejoras" **no** está activada: toda mejora se pregunta. Si Adrian

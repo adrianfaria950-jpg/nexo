@@ -1,6 +1,6 @@
 # Modelos y minutos de GitHub Actions
 
-> Texto movido sin cambios desde `CLAUDE.md` (SA-022.2).
+> Copia de `plantillas/docs/reglas/` de sistema-agentes (texto que salió de `CLAUDE.md` en SA-022.2), adaptada a nexo.
 
 - Claude Code y el chat del supervisor: siempre **Opus, esfuerzo medio** (el predeterminado; no se cambia).
 - **Fable** solo en Claude Code, para las tareas más difíciles y largas (en nexo, ninguna por ahora), o si Opus falla dos

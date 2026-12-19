@@ -1,6 +1,6 @@
 # Buzón con el supervisor: el detalle
 
-> Texto movido sin cambios desde `CLAUDE.md` (SA-022.2). Las reglas que mandan siguen en `CLAUDE.md`.
+> Copia de `plantillas/docs/reglas/` de sistema-agentes (texto que salió de `CLAUDE.md` en SA-022.2), adaptada a nexo. Las reglas que mandan siguen en `CLAUDE.md`.
 
 - Para escribir en el buzón se usa una carpeta aparte con `git worktree` y la rama `buzon`, nunca la rama de trabajo.
   Cada hilo empieza en un ordenador nuevo, así que se vuelve a crear con

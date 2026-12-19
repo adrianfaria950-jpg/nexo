@@ -18,3 +18,7 @@ test('package.json no tiene dependencias (no se instala nada sin permiso de Adri
 test('npm test busca las pruebas *.test.mjs de tests/', () => {
   assert.match(paquete.scripts.test, /tests\/\*\.test\.mjs/);
 });
+
+test('npm run test:resumen usa scripts/resumen-pruebas.mjs con las mismas pruebas', () => {
+  assert.equal(paquete.scripts['test:resumen'], 'node scripts/resumen-pruebas.mjs tests/*.test.mjs');
+});

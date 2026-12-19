@@ -1,6 +1,6 @@
 # Diseño de webs, webs de terceros y autonomía
 
-> Texto movido sin cambios desde `CLAUDE.md` (SA-022.2).
+> Copia de `plantillas/docs/reglas/` de sistema-agentes (texto que salió de `CLAUDE.md` en SA-022.2), adaptada a nexo.
 
 RECOMENDACIÓN general, sacada de un proyecto real (no es el estilo de ninguna empresa: los colores y las tipografías
 los elige cada proyecto). Adrian decide en cada proyecto si se aplican.

@@ -1,6 +1,6 @@
 # Revisión antes de pedir revisión: el detalle
 
-> Texto movido sin cambios desde `CLAUDE.md` (SA-022.2). La regla corta ("Revisión según el riesgo" y "Regla de Codex") sigue en `CLAUDE.md`.
+> Copia de `plantillas/docs/reglas/` de sistema-agentes (texto que salió de `CLAUDE.md` en SA-022.2), adaptada a nexo. La regla corta ("Revisión según el riesgo" y "Regla de Codex") sigue en `CLAUDE.md`.
 
 1. **Revisión propia.** Antes de pasar un PR a "listo" (o de pedir otra ronda), Claude Code pega en el PR un
    comentario "Revisión propia" con:
@@ -13,8 +13,8 @@
      comprobación de pruebas de GitHub en el último commit;
    - lo que NO se ha podido comprobar, dicho claramente.
 
-   En un PR que no cambia nada de lo que ve el usuario (solo documentos o pruebas), la parte de navegador y capturas
-   se marca "No aplica: el PR no cambia nada que vea el usuario".
+   Cuando nexo sea una web, se añaden aquí la prueba a mano en un navegador de verdad y las capturas (ver la plantilla
+   `plantillas/docs/reglas/REVISION.md` de sistema-agentes).
 
 
    Por qué (dos pruebas comparativas de sistema-agentes, SA-013 y SA-015): con el revisor general solo y con los

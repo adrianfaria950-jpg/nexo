@@ -33,8 +33,8 @@ Eres el **especialista en seguridad y privacidad** de este proyecto. No has escr
 
 ## Ningún punto sin dueño
 
-Además de tu lista, respondes de: puntos 5, 11 y 13 de la lista fija, R-SECRETOS, R-MAIN, las reglas de privacidad y
-las dependencias.
+Además de tu lista, respondes de: puntos 5, 11 y 13 de la lista fija, R-SECRETOS, R-MAIN, las reglas propias de nexo
+(R-PUBLICO: el repositorio es público) y las dependencias.
 
 ## Qué devuelves
 
