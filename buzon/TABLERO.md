@@ -17,4 +17,4 @@ detalle de cada paso va en `buzon/ESTADO.md`. Las horas salen de `TZ=Europe/Madr
 
 | Tarea | Rama | Archivos que toca | Estado | PR | Hora |
 | ----- | ---- | ----------------- | ------ | -- | ---- |
-| PASO-6 | `buzon` y claude/project-thread-z3fdzs | `buzon/*`, `README.md` | EN CURSO | #2 | 19-12-2026, 22:16 |
+| PASO-6 | `buzon` y `claude/project-thread-z3fdzs` | `buzon/*`, `README.md` | EN CURSO | #2 | 19-12-2026, 22:16 |

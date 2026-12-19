@@ -7,5 +7,4 @@ responde, se copia su respuesta literal arriba del bloque y la pregunta pasa a R
 
 Lo más nuevo va arriba. Lo antiguo se queda debajo y no se borra.
 
-
 (Todavía ninguna.)

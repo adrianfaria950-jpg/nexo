@@ -8,7 +8,8 @@
   - `buzon/INSTRUCCIONES.md`: copia literal; sus `[RELLENAR: …]` los rellena el supervisor (es el único que escribe ahí).
   - `buzon/ESTADO.md`: plantilla sin los ejemplos inventados, con la primera entrada (RECIBIDO, PROPUESTA LISTA).
   - `buzon/TABLERO.md`: plantilla sin las líneas de ejemplo, con la línea de esta tarea.
-  - `buzon/PREGUNTAS.md` y `buzon/ORDEN.md`: copia de la plantilla, sin los ejemplos inventados.
+  - `buzon/PREGUNTAS.md`: copia de la plantilla, sin los ejemplos inventados.
+  - `buzon/ORDEN.md`: copia literal; es la plantilla que usa el coordinador para cada `ORDEN-<nombre>.md` (no es una orden).
   - `buzon/MEJORAS.md`: plantilla del vigía; la línea "Lo normal en este proyecto" se rellena con "todavía sin datos propios (proyecto nuevo, 19-12-2026); se rellena con los 3 primeros PR fusionados", porque nexo aún no tiene PR fusionados y no se inventan cifras.
   - `buzon/PROPUESTAS/paso-6.md`: esta propuesta entera.
 - Rama de este PR: `README.md`, una línea: "El buzón del sistema de trabajo está en la rama `buzon` (no se fusiona nunca)."
