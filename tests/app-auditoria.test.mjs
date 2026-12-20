@@ -144,6 +144,13 @@ test('fallo 6: no deja crear ni renombrar categorías repetidas cambiando mayús
   const misma = await c.pedir('PUT', `/api/categorias/${id}`, { nombre: 'MASCOTAS', color: '#654321' });
   assert.equal(misma.estado, 200);
   assert.equal(misma.cuerpo.categoria.nombre, 'MASCOTAS');
+  // Una repetida creada antes del arreglo (se mete a mano en la base de datos) se puede seguir editando: cambiar su
+  // color o sus mayúsculas no choca con su gemela.
+  const uid = bd.prepare('SELECT usuario_id FROM categorias WHERE id = ?').get(id).usuario_id;
+  const gemela = Number(bd.prepare("INSERT INTO categorias (usuario_id, nombre, tipo, color) VALUES (?, 'mascotas', 'gasto', '#000000')").run(uid).lastInsertRowid);
+  assert.equal((await c.pedir('PUT', `/api/categorias/${gemela}`, { nombre: 'mascotas', color: '#ffffff' })).estado, 200);
+  assert.equal((await c.pedir('PUT', `/api/categorias/${gemela}`, { nombre: 'Mascotas', color: '#ffffff' })).estado, 200);
+  assert.equal((await c.pedir('PUT', `/api/categorias/${gemela}`, { nombre: 'Alimentacion', color: '#ffffff' })).estado, 409);
 });
 
 test('fallo 7: el registro con un correo que ya tiene cuenta no lo dice, y la app sigue funcionando', async () => {

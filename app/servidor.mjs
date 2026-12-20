@@ -691,7 +691,7 @@ export const MENSAJE_REGISTRO_FALLIDO = 'No se ha podido crear la cuenta con eso
  * seguidos contados como uno. La ñ se conserva ("Año" y "Ano" son distintas).
  */
 function nombreComparable(nombre) {
-  return String(nombre).normalize('NFC').toLocaleLowerCase('es').replace(/\p{Cf}/gu, '').split('ñ').map(textoPlano).join('ñ')
+  return String(nombre).replace(/\p{Cf}/gu, '').normalize('NFC').toLocaleLowerCase('es').split('ñ').map(textoPlano).join('ñ')
     .replace(/\s+/g, ' ').trim();
 }
 

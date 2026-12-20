@@ -438,14 +438,20 @@ try {
     comprobar(!(await globo.evaluate((e) => e.classList.contains('visible'))), 'a 360 px, el globo se cierra al hacer scroll');
     await p.screenshot({ path: join(salida, 'movil360-globo-tras-scroll.png') });
     await zona.scrollIntoViewIfNeeded();
-    await zona.tap();
-    // Tocar un punto de fuera que ya se ve (sin que la página se mueva), para no confundirlo con el cierre por scroll.
+    // Tocar un punto de fuera que ya se ve y no se puede pulsar (el título "Evolución financiera"), sin que la página se
+    // mueva, para no confundirlo con el cierre por scroll. (En Chromium, tocar la zona también le da el foco y al tocar
+    // fuera lo pierde: el "blur" también cierra. Lo que se comprueba es lo que ve la persona.)
     const fuera = await p.evaluate(() => {
-      const g = document.querySelector('.grafico').getBoundingClientRect();
-      const barra = document.querySelector('.superior').getBoundingClientRect();
-      const y = g.top - 24 > barra.bottom + 4 ? g.top - 24 : g.bottom + 24;
-      return { x: 20, y, scroll: window.scrollY };
+      const titulo = [...document.querySelectorAll('.tarjeta h2')].find((h) => h.textContent === 'Evolución financiera');
+      titulo.scrollIntoView({ block: 'start' });
+      window.scrollBy(0, -70); // por debajo de la barra fija de arriba
+      const r = titulo.getBoundingClientRect();
+      return { x: r.left + 10, y: r.top + r.height / 2 };
     });
+    await p.waitForTimeout(150);
+    await zona.tap();
+    comprobar(await globo.evaluate((e) => e.classList.contains('visible')), 'a 360 px, el globo vuelve a abrirse al tocar la barra');
+    fuera.scroll = await p.evaluate(() => window.scrollY);
     await p.touchscreen.tap(fuera.x, fuera.y);
     await p.waitForTimeout(100);
     const scrollDespues = await p.evaluate(() => window.scrollY);
@@ -457,7 +463,7 @@ try {
     comprobar(!(await globo.evaluate((e) => e.classList.contains('visible'))), 'a 360 px, el globo se cierra solo poco después de soltar el dedo');
 
     // Con el teclado (foco), el desplazamiento que hace el navegador para enseñar la zona no cierra el globo.
-    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
     await p.waitForTimeout(100);
     await zona.evaluate((e) => e.focus());
     await p.waitForTimeout(150);
