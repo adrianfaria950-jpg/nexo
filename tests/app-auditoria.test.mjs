@@ -128,6 +128,10 @@ test('fallo 6: no deja crear ni renombrar categorías repetidas cambiando mayús
   assert.equal((await nueva('ALIMENTACION')).estado, 409);
   assert.equal((await nueva('Comida  de   casa')).estado, 201);
   assert.equal((await nueva('comida de casa')).estado, 409, 'los espacios seguidos cuentan como uno');
+  assert.equal((await nueva('Mas\u200bcotas')).estado, 409, 'un carácter invisible no la hace distinta');
+  assert.equal((await nueva('Año nuevo')).estado, 201);
+  assert.equal((await nueva('Ano nuevo')).estado, 201, 'la ñ no es una n con tilde: son nombres distintos');
+  assert.equal((await nueva('AÑO NUEVO')).estado, 409);
   // En otro tipo sí vale (como antes), y otro usuario puede tener la suya.
   assert.equal((await nueva('mascotas', 'ingreso')).estado, 201);
   const otro = await nuevoUsuario();

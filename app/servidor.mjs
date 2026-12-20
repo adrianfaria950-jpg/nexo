@@ -245,7 +245,8 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
       case 'PUT categorias/:id': {
         const actual = existe(c.categoria.get(id, uid));
         const datos = validarCategoria({ ...cuerpo, tipo: actual.tipo }, false);
-        nombreLibre(uid, actual.tipo, datos.nombre, id);
+        // Si solo cambian el color o las mayúsculas, no se mira (así se puede editar una repetida de antes del arreglo).
+        if (nombreComparable(datos.nombre) !== nombreComparable(actual.nombre)) nombreLibre(uid, actual.tipo, datos.nombre, id);
         guardarUnico(() => c.categoriaCambiar.run(datos.nombre, datos.color, id, uid));
         return enviarJson(res, 200, { categoria: c.categoria.get(id, uid) });
       }
@@ -685,9 +686,13 @@ function aId(valor) {
 /** Respuesta del registro cuando no se puede crear la cuenta con ese correo (no dice si ya existe). */
 export const MENSAJE_REGISTRO_FALLIDO = 'No se ha podido crear la cuenta con esos datos. Si ya tienes cuenta, entra con tu correo y tu contraseña.';
 
-/** Nombre para comparar: sin tildes, sin mayúsculas y con los espacios seguidos contados como uno. */
+/**
+ * Nombre para comparar: sin tildes, sin mayúsculas, sin caracteres invisibles (de anchura cero) y con los espacios
+ * seguidos contados como uno. La ñ se conserva ("Año" y "Ano" son distintas).
+ */
 function nombreComparable(nombre) {
-  return textoPlano(nombre).replace(/\s+/g, ' ').trim();
+  return String(nombre).normalize('NFC').toLocaleLowerCase('es').replace(/\p{Cf}/gu, '').split('ñ').map(textoPlano).join('ñ')
+    .replace(/\s+/g, ' ').trim();
 }
 
 /** Comprueba que existe (y es del usuario, porque las consultas filtran por él); si no, 404. */

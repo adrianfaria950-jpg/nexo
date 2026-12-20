@@ -42,8 +42,8 @@ function techo(v) {
 export function evolucion(caja, meses, fmt) {
   const visibles = { ingresos: true, gastos: true, saldo: true };
   const colores = {
-    ingresos: getComputedStyle(document.documentElement).getPropertyValue('--ingreso').trim() || '#059669',
-    gastos: getComputedStyle(document.documentElement).getPropertyValue('--gasto').trim() || '#e11d48',
+    ingresos: getComputedStyle(document.documentElement).getPropertyValue('--ingreso').trim() || '#047857',
+    gastos: getComputedStyle(document.documentElement).getPropertyValue('--gasto').trim() || '#be123c',
     saldo: getComputedStyle(document.documentElement).getPropertyValue('--primario').trim() || '#4f46e5',
   };
   const nombres = { ingresos: 'Ingresos', gastos: 'Gastos', saldo: 'Saldo' };
@@ -75,6 +75,7 @@ export function evolucion(caja, meses, fmt) {
   let ancho = 0;
   let pendiente = 0;
   let cerrarLuego = 0;
+  let abiertoConDedo = false;
   /** @type {SVGRectElement | null} */
   let activa = null;
   // Cierra el globo (y quita la columna marcada). En el móvil no hay "pointerleave" del ratón: se cierra al hacer
@@ -84,7 +85,9 @@ export function evolucion(caja, meses, fmt) {
     globo.classList.remove('visible');
     activa?.setAttribute('x', '-9999');
   };
-  const alDesplazar = () => { if (globo.classList.contains('visible')) ocultar(); };
+  // Solo si se abrió con el dedo: con el teclado (Tab), el navegador desplaza la página para enseñar la zona enfocada
+  // y el globo tiene que seguir abierto.
+  const alDesplazar = () => { if (abiertoConDedo && globo.classList.contains('visible')) ocultar(); };
   const alTocarFuera = (e) => { if (!zona.contains(/** @type {Node} */ (e.target))) alDesplazar(); };
   window.addEventListener('scroll', alDesplazar, { passive: true, capture: true });
   document.addEventListener('pointerdown', alTocarFuera, { passive: true });
@@ -135,7 +138,7 @@ export function evolucion(caja, meses, fmt) {
     });
     raiz.append(ejes);
 
-    clearTimeout(cerrarLuego);
+    ocultar(); // al redibujar (girar la pantalla, cambiar la leyenda) el globo viejo se cierra
     activa = svg('rect', { class: 'columna-activa', y: m.arriba, height: al, width: paso, x: -9999 });
     raiz.append(activa);
 
@@ -184,9 +187,9 @@ export function evolucion(caja, meses, fmt) {
         globo.style.top = `${m.arriba + 8}px`;
         globo.classList.add('visible');
       };
-      r.addEventListener('pointerenter', mostrar);
-      r.addEventListener('pointerdown', mostrar);
-      r.addEventListener('focus', mostrar);
+      r.addEventListener('pointerenter', (e) => { abiertoConDedo = e.pointerType !== 'mouse'; mostrar(); });
+      r.addEventListener('pointerdown', (e) => { abiertoConDedo = e.pointerType !== 'mouse'; mostrar(); });
+      r.addEventListener('focus', () => { if (!globo.classList.contains('visible')) abiertoConDedo = false; mostrar(); });
       r.addEventListener('blur', ocultar);
       r.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') ocultar(); });
       // Con el dedo (o un lápiz), el globo se queda un momento al soltar y luego se cierra solo.

@@ -439,12 +439,31 @@ try {
     await p.screenshot({ path: join(salida, 'movil360-globo-tras-scroll.png') });
     await zona.scrollIntoViewIfNeeded();
     await zona.tap();
-    await p.getByRole('heading', { name: 'Hola, Alex' }).tap();
-    comprobar(!(await globo.evaluate((e) => e.classList.contains('visible'))), 'a 360 px, el globo se cierra al tocar fuera del gráfico');
+    // Tocar un punto de fuera que ya se ve (sin que la página se mueva), para no confundirlo con el cierre por scroll.
+    const fuera = await p.evaluate(() => {
+      const g = document.querySelector('.grafico').getBoundingClientRect();
+      const barra = document.querySelector('.superior').getBoundingClientRect();
+      const y = g.top - 24 > barra.bottom + 4 ? g.top - 24 : g.bottom + 24;
+      return { x: 20, y, scroll: window.scrollY };
+    });
+    await p.touchscreen.tap(fuera.x, fuera.y);
+    await p.waitForTimeout(100);
+    const scrollDespues = await p.evaluate(() => window.scrollY);
+    comprobar(scrollDespues === fuera.scroll && !(await globo.evaluate((e) => e.classList.contains('visible'))),
+      `a 360 px, el globo se cierra al tocar fuera del gráfico, sin desplazar la página (${fuera.scroll} → ${scrollDespues})`);
     await zona.tap();
     comprobar(await globo.evaluate((e) => e.classList.contains('visible')), 'a 360 px, el globo sigue abierto justo después de soltar el dedo');
     await p.waitForTimeout(2200);
     comprobar(!(await globo.evaluate((e) => e.classList.contains('visible'))), 'a 360 px, el globo se cierra solo poco después de soltar el dedo');
+
+    // Con el teclado (foco), el desplazamiento que hace el navegador para enseñar la zona no cierra el globo.
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(100);
+    await zona.evaluate((e) => e.focus());
+    await p.waitForTimeout(150);
+    comprobar(await p.evaluate(() => window.scrollY) > 0 && await globo.evaluate((e) => e.classList.contains('visible')),
+      'con el foco del teclado el globo sigue abierto aunque la página se desplace para enseñar la zona');
+    await zona.evaluate((e) => e.blur());
 
     // Fallo 8: ningún role="img" tiene controles dentro (axe: nested-interactive).
     const anidados = await p.evaluate(() => [...document.querySelectorAll('[role="img"]')].filter((e) => e.querySelector('button, a, input, [tabindex], [role="button"]')).length);
@@ -539,6 +558,13 @@ try {
     });
     comprobar(anillo.trozos === 1 && anillo.enBorde && !anillo.enCentro, `con una sola categoría el anillo tiene hueco en el centro (${JSON.stringify(anillo)})`);
     await p.locator('.donut').screenshot({ path: join(salida, 'movil360-anillo-100.png') });
+    // Fallo 1: con una sola página de transacciones (Bea tiene una) no sale "null" debajo de la lista.
+    await p.locator('.inferior').getByRole('link', { name: 'Transacciones' }).tap();
+    await p.locator('.mov', { hasText: 'Único gasto' }).waitFor();
+    const textoLista = await p.locator('#principal').innerText();
+    comprobar(!/\bnull\b/.test(textoLista) && await p.locator('.paginacion').count() === 0,
+      'con una sola página de transacciones no sale "null" debajo de la lista');
+    await p.screenshot({ path: join(salida, 'movil360-transacciones-una-pagina.png'), fullPage: true });
     await ctx360.close();
   }
 } finally {

@@ -13,7 +13,8 @@
   --ingreso-suave: #ecfdf5;
   --gasto: #be123c;
   --gasto-suave: #fff1f2;
-  --aviso: #92400e;
+  --aviso: #d97706; /* relleno de la barra "cerca del límite" */
+  --aviso-texto: #92400e; /* texto de la etiqueta: #d97706 solo daba 3,2:1 */
   --fondo: #f4f6fb;
   --superficie: #ffffff;
   --superficie-2: #f8fafc;
@@ -35,6 +36,7 @@
   --gasto: #fb7185;
   --gasto-suave: rgba(251, 113, 133, .12);
   --aviso: #fbbf24;
+  --aviso-texto: #fbbf24;
   --fondo: #0b1020;
   --superficie: #121a2e;
   --superficie-2: #18213a;
@@ -277,7 +279,7 @@ input[type="color"].entrada { padding: 4px; height: 44px; cursor: pointer; }
 .presu-pie { display: flex; justify-content: space-between; font-size: 13px; color: var(--texto-3); font-variant-numeric: tabular-nums; gap: 8px; flex-wrap: wrap; }
 .etiqueta { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .etiqueta.nivel-ok { background: var(--ingreso-suave); color: var(--ingreso); }
-.etiqueta.nivel-alerta { background: rgba(217, 119, 6, .12); color: var(--aviso); }
+.etiqueta.nivel-alerta { background: rgba(217, 119, 6, .12); color: var(--aviso-texto); }
 .etiqueta.nivel-pasado { background: var(--gasto-suave); color: var(--gasto); }
 .form-linea { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 10px; align-items: end; }
 
