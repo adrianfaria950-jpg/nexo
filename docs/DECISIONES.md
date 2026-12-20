@@ -59,3 +59,16 @@ decisión que cambia otra no la borra: dice "sustituye a la Dn" y la Dn dice "su
 - **Aprobada por:** orden del supervisor por delegación de Adrian ("elige libremente las tecnologías", 19-12-2026, 23:13)
   y el "adelante" del coordinador.
 
+## D5. Correcciones de la auditoría de la app (tarea 5, 20-12-2026, 01:41)
+
+- **Decisión:** (1) los nombres de categoría se comparan sin mayúsculas, tildes (salvo la ñ), caracteres invisibles ni
+  espacios de más, por tipo y por usuario (409 si se repite). A propósito, aquí la ñ cuenta ("Año" y "Ano" son
+  categorías distintas), aunque el buscador de la D4 no la distingue; (2) el registro con un correo que ya tiene cuenta responde
+  con un mensaje genérico y calcula siempre la huella de la contraseña, pero **mantiene el código 409**; (3) los SVG de
+  los gráficos usan `role="group"` (no `role="img"`), porque tienen zonas que se pueden pulsar; (4) en modo claro, los
+  colores de texto se oscurecen hasta WCAG AA; el ámbar de la barra "cerca del límite" se queda y el texto usa
+  `--aviso-texto`.
+- **Por qué:** lo pide la auditoría del supervisor (`buzon/PROPUESTAS/AUDITORIA-app-nexo.md`). El 409 se mantiene porque
+  dos pruebas que ya existen lo exigen (`tests/app-servidor.test.mjs`, líneas 98 y 570) y cambiarlas lo decide solo
+  Adrian; ocultar del todo si un correo tiene cuenta necesitaría verificar el correo por email.
+- **Aprobada por:** orden del supervisor por delegación de Adrian (20-12-2026, 01:27, "adelante" de la tarea 5).

@@ -384,6 +384,195 @@ try {
     }
     await movil.close();
   }
+  // ---------- Móvil a 360 px: correcciones de la auditoría del supervisor (tarea 5) ----------
+  // Fallos 1 ("null" bajo la lista), 2 (el botón "+" tapa lo último), 3 (anillo al 100 %), 4 (globo que no se cierra
+  // en el móvil), 5 (contraste en modo claro) y 8 (controles dentro de un role="img"). Capturas "movil360-*.png".
+  {
+    const ctx360 = await navegador.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-ES', colorScheme: 'light' });
+    const p = await ctx360.newPage();
+    p.on('console', (m) => { if (m.type() === 'error') errores.push(`consola (360): ${m.text()}`); });
+    p.on('pageerror', (e) => errores.push(`error de la página (360): ${e.message}`));
+    await p.goto(base);
+    await p.getByLabel('Correo electrónico').fill('alex@example.com');
+    await p.getByLabel('Contraseña').fill('una-clave-de-prueba');
+    await p.getByRole('button', { name: 'Entrar' }).click();
+    await p.locator('.grafico svg').waitFor();
+
+    // Fallo 2: al final de cada vista, el botón "+" no tapa ningún control ni texto de la vista.
+    const tapados = () => p.evaluate(() => {
+      const boton = document.querySelector('.flotante').getBoundingClientRect();
+      const choca = (r) => r.width > 0 && r.height > 0 && r.left < boton.right && r.right > boton.left && r.top < boton.bottom && r.bottom > boton.top;
+      const lista = [];
+      for (const e of document.querySelectorAll('#principal button, #principal a, #principal input, #principal select, #principal [tabindex], #principal .mov, #principal .cat, #principal .presu, #principal p, #principal li')) {
+        if (choca(e.getBoundingClientRect())) lista.push(e.getAttribute('aria-label') || e.textContent.trim().slice(0, 40) || e.tagName);
+      }
+      return lista;
+    });
+    const alFinal = async () => {
+      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await p.waitForTimeout(150);
+    };
+    for (const [enlace, titulo] of [['Panel', 'Hola, Alex'], ['Transacciones', 'Transacciones'], ['Presupuestos', 'Presupuestos'], ['Objetivos', 'Objetivos de ahorro'], ['Categorías', 'Categorías']]) {
+      await p.locator('.inferior').getByRole('link', { name: enlace }).tap();
+      await p.getByRole('heading', { name: titulo, exact: true }).waitFor();
+      await p.waitForTimeout(200);
+      await alFinal();
+      const lista = await tapados();
+      comprobar(lista.length === 0, `a 360 px, al final de ${enlace} el botón "+" no tapa nada (${lista.join(' | ') || 'nada'})`);
+      if (enlace === 'Transacciones' || enlace === 'Categorías') await p.screenshot({ path: join(salida, `movil360-${enlace === 'Categorías' ? 'categorias' : 'transacciones'}-final.png`) });
+      // Fallo 1: ninguna vista enseña la palabra "null".
+      const texto = await p.locator('#principal').innerText();
+      comprobar(!/\bnull\b/.test(texto), `a 360 px, ${enlace} no enseña la palabra "null"`);
+    }
+
+    // Fallo 4: el globo del gráfico se cierra al hacer scroll, al tocar fuera y poco después de soltar el dedo.
+    await p.locator('.inferior').getByRole('link', { name: 'Panel' }).tap();
+    await p.getByRole('heading', { name: 'Hola, Alex' }).waitFor();
+    const zona = p.locator('.grafico .zona').nth(6);
+    await zona.scrollIntoViewIfNeeded();
+    const globo = p.locator('.globo');
+    await zona.tap();
+    comprobar(await globo.evaluate((e) => e.classList.contains('visible')), 'a 360 px, tocar una barra enseña el globo');
+    await p.evaluate(() => window.scrollBy(0, 120));
+    await p.waitForTimeout(100);
+    comprobar(!(await globo.evaluate((e) => e.classList.contains('visible'))), 'a 360 px, el globo se cierra al hacer scroll');
+    await p.screenshot({ path: join(salida, 'movil360-globo-tras-scroll.png') });
+    await zona.scrollIntoViewIfNeeded();
+    // Tocar un punto de fuera que ya se ve y no se puede pulsar (el título "Evolución financiera"), sin que la página se
+    // mueva, para no confundirlo con el cierre por scroll. (En Chromium, tocar la zona también le da el foco y al tocar
+    // fuera lo pierde: el "blur" también cierra. Lo que se comprueba es lo que ve la persona.)
+    const fuera = await p.evaluate(() => {
+      const titulo = [...document.querySelectorAll('.tarjeta h2')].find((h) => h.textContent === 'Evolución financiera');
+      titulo.scrollIntoView({ block: 'start' });
+      window.scrollBy(0, -70); // por debajo de la barra fija de arriba
+      const r = titulo.getBoundingClientRect();
+      return { x: r.left + 10, y: r.top + r.height / 2 };
+    });
+    await p.waitForTimeout(150);
+    await zona.tap();
+    comprobar(await globo.evaluate((e) => e.classList.contains('visible')), 'a 360 px, el globo vuelve a abrirse al tocar la barra');
+    fuera.scroll = await p.evaluate(() => window.scrollY);
+    await p.touchscreen.tap(fuera.x, fuera.y);
+    await p.waitForTimeout(100);
+    const scrollDespues = await p.evaluate(() => window.scrollY);
+    comprobar(scrollDespues === fuera.scroll && !(await globo.evaluate((e) => e.classList.contains('visible'))),
+      `a 360 px, el globo se cierra al tocar fuera del gráfico, sin desplazar la página (${fuera.scroll} → ${scrollDespues})`);
+    await zona.tap();
+    comprobar(await globo.evaluate((e) => e.classList.contains('visible')), 'a 360 px, el globo sigue abierto justo después de soltar el dedo');
+    await p.waitForTimeout(2200);
+    comprobar(!(await globo.evaluate((e) => e.classList.contains('visible'))), 'a 360 px, el globo se cierra solo poco después de soltar el dedo');
+
+    // Con el teclado (foco), el desplazamiento que hace el navegador para enseñar la zona no cierra el globo.
+    await p.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
+    await p.waitForTimeout(100);
+    await zona.evaluate((e) => e.focus());
+    await p.waitForTimeout(150);
+    comprobar(await p.evaluate(() => window.scrollY) > 0 && await globo.evaluate((e) => e.classList.contains('visible')),
+      'con el foco del teclado el globo sigue abierto aunque la página se desplace para enseñar la zona');
+    await zona.evaluate((e) => e.blur());
+
+    // Fallo 8: ningún role="img" tiene controles dentro (axe: nested-interactive).
+    const anidados = await p.evaluate(() => [...document.querySelectorAll('[role="img"]')].filter((e) => e.querySelector('button, a, input, [tabindex], [role="button"]')).length);
+    comprobar(anidados === 0, `ningún role="img" tiene controles dentro (${anidados})`);
+
+    // Fallo 5: contraste WCAG AA de todo el texto visible en modo claro (cálculo propio con la fórmula de WCAG 2.x;
+    // los textos sobre un degradado o una imagen no se pueden calcular así y se cuentan aparte).
+    const contraste = () => p.evaluate(() => {
+      const rgba = (t) => { const m = t.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; return [m[0], m[1], m[2], m[3] ?? 1]; };
+      const sobre = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+      const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      const fondoDe = (e) => {
+        const capas = [];
+        for (let n = e; n; n = n.parentElement) {
+          const st = getComputedStyle(n);
+          if (st.backgroundImage !== 'none') return null;
+          const c = rgba(st.backgroundColor);
+          if (c[3] > 0) capas.push(c);
+          if (c[3] === 1) break;
+        }
+        let fondo = [255, 255, 255, 1];
+        for (const c of capas.reverse()) fondo = sobre(c, fondo);
+        return fondo;
+      };
+      const malos = [];
+      let sinCalcular = 0;
+      const recorrido = document.createTreeWalker(document.querySelector('.app'), NodeFilter.SHOW_TEXT);
+      const vistos = new Set();
+      while (recorrido.nextNode()) {
+        const nodo = recorrido.currentNode;
+        const e = nodo.parentElement;
+        if (!nodo.textContent.trim() || vistos.has(e) || e.closest('svg')) continue;
+        vistos.add(e);
+        const r = e.getBoundingClientRect();
+        const st = getComputedStyle(e);
+        if (r.width === 0 || st.visibility === 'hidden' || e.closest('.oculto-lector, [hidden], .globo')) continue;
+        let opacidad = 1;
+        for (let n = e; n; n = n.parentElement) opacidad *= Number(getComputedStyle(n).opacity);
+        if (opacidad < 1) continue; // texto apagado a propósito (por ejemplo, un botón desactivado)
+        const fondo = fondoDe(e);
+        if (!fondo) { sinCalcular += 1; continue; }
+        const color = sobre(rgba(st.color), fondo);
+        const [a, b] = [lum(color), lum(fondo)].sort((x, y) => y - x);
+        const ratio = (a + 0.05) / (b + 0.05);
+        const tamano = parseFloat(st.fontSize);
+        const grande = tamano >= 24 || (tamano >= 18.66 && Number(st.fontWeight) >= 700);
+        if (ratio < (grande ? 3 : 4.5)) malos.push(`${nodo.textContent.trim().slice(0, 30)} (${ratio.toFixed(2)}:1)`);
+      }
+      return { malos, sinCalcular };
+    });
+    for (const [enlace, titulo] of [['Panel', 'Hola, Alex'], ['Transacciones', 'Transacciones'], ['Presupuestos', 'Presupuestos'], ['Objetivos', 'Objetivos de ahorro']]) {
+      await p.locator('.inferior').getByRole('link', { name: enlace }).tap();
+      await p.getByRole('heading', { name: titulo, exact: true }).waitFor();
+      await p.waitForTimeout(200);
+      const { malos, sinCalcular } = await contraste();
+      comprobar(malos.length === 0, `contraste AA en modo claro en ${enlace} (${malos.join(' | ') || 'todo bien'}; ${sinCalcular} textos sobre degradado sin calcular)`);
+    }
+    // axe-core, solo si se le pasa su archivo (NEXO_AXE=/ruta/axe.min.js): no es una dependencia del proyecto.
+    if (process.env.NEXO_AXE) {
+      for (const [enlace, titulo] of [['Panel', 'Hola, Alex'], ['Transacciones', 'Transacciones'], ['Presupuestos', 'Presupuestos'], ['Objetivos', 'Objetivos de ahorro']]) {
+        await p.locator('.inferior').getByRole('link', { name: enlace }).tap();
+        await p.getByRole('heading', { name: titulo, exact: true }).waitFor();
+        await p.waitForTimeout(200);
+        await p.addScriptTag({ path: process.env.NEXO_AXE });
+        const fallos = await p.evaluate(async () => (await window.axe.run(document, { runOnly: ['color-contrast', 'nested-interactive'] })).violations
+          .map((v) => `${v.id}: ${v.nodes.length}`));
+        comprobar(fallos.length === 0, `axe-core (color-contrast y nested-interactive) sin errores en ${enlace} (${fallos.join(', ') || 'ninguno'})`);
+      }
+    }
+
+    // Fallo 3: con una sola categoría de gasto el anillo es un anillo (con hueco), no un círculo lleno.
+    await p.evaluate(async () => {
+      const llamar = (metodo, ruta, datos) => fetch(`/api/${ruta}`, { method: metodo, headers: { 'X-Nexo': '1', 'Content-Type': 'application/json' }, body: datos && JSON.stringify(datos) });
+      await llamar('POST', 'salir');
+      await llamar('POST', 'registro', { nombre: 'Bea', email: 'bea@example.com', clave: 'otra-clave-de-prueba' });
+      const { categorias } = await (await llamar('GET', 'categorias')).json();
+      const hoy = new Date();
+      const fecha = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-01`;
+      await llamar('POST', 'transacciones', { tipo: 'gasto', importe: '42,50', fecha, categoria_id: categorias.find((c) => c.nombre === 'Vivienda').id, descripcion: 'Único gasto' });
+    });
+    await p.goto(`${base}/#/panel`);
+    await p.reload();
+    await p.locator('.donut svg').waitFor();
+    await p.locator('.donut').scrollIntoViewIfNeeded();
+    const anillo = await p.evaluate(() => {
+      const caja = document.querySelector('.donut svg').getBoundingClientRect();
+      const x = caja.left + caja.width / 2;
+      const y = caja.top + caja.height / 2;
+      const enCentro = document.elementsFromPoint(x, y).some((e) => e.tagName === 'path');
+      const enBorde = document.elementsFromPoint(x, caja.top + caja.height * 0.08).some((e) => e.tagName === 'path');
+      return { enCentro, enBorde, trozos: document.querySelectorAll('.donut path').length };
+    });
+    comprobar(anillo.trozos === 1 && anillo.enBorde && !anillo.enCentro, `con una sola categoría el anillo tiene hueco en el centro (${JSON.stringify(anillo)})`);
+    await p.locator('.donut').screenshot({ path: join(salida, 'movil360-anillo-100.png') });
+    // Fallo 1: con una sola página de transacciones (Bea tiene una) no sale "null" debajo de la lista.
+    await p.locator('.inferior').getByRole('link', { name: 'Transacciones' }).tap();
+    await p.locator('.mov', { hasText: 'Único gasto' }).waitFor();
+    const textoLista = await p.locator('#principal').innerText();
+    comprobar(!/\bnull\b/.test(textoLista) && await p.locator('.paginacion').count() === 0,
+      'con una sola página de transacciones no sale "null" debajo de la lista');
+    await p.screenshot({ path: join(salida, 'movil360-transacciones-una-pagina.png'), fullPage: true });
+    await ctx360.close();
+  }
 } finally {
   await navegador.close();
   servidor.close();

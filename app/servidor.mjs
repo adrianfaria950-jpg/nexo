@@ -238,12 +238,15 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
         return enviarJson(res, 200, { categorias: c.categorias.all(uid) });
       case 'POST categorias': {
         const datos = validarCategoria(cuerpo, true);
+        nombreLibre(uid, datos.tipo, datos.nombre, null);
         const r = guardarUnico(() => c.categoriaNueva.run(uid, datos.nombre, datos.tipo, datos.color));
         return enviarJson(res, 201, { categoria: c.categoria.get(Number(r.lastInsertRowid), uid) });
       }
       case 'PUT categorias/:id': {
         const actual = existe(c.categoria.get(id, uid));
         const datos = validarCategoria({ ...cuerpo, tipo: actual.tipo }, false);
+        // Si solo cambian el color o las mayúsculas, no se mira (así se puede editar una repetida de antes del arreglo).
+        if (nombreComparable(datos.nombre) !== nombreComparable(actual.nombre)) nombreLibre(uid, actual.tipo, datos.nombre, id);
         guardarUnico(() => c.categoriaCambiar.run(datos.nombre, datos.color, id, uid));
         return enviarJson(res, 200, { categoria: c.categoria.get(id, uid) });
       }
@@ -364,11 +367,14 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
     const clave = leerClave(cuerpo.clave);
     const claveIp = `registro:${ipDe(pet)}`;
     if (bloqueado(claveIp, MAX_REGISTROS)) throw new ErrorHttp(429, 'Demasiadas cuentas nuevas desde aquí. Espera 15 minutos.');
+    // La huella de la contraseña se calcula siempre, también si el correo ya existe: así las dos respuestas tardan
+    // lo mismo y el tiempo no delata qué correos tienen cuenta.
+    const hash = hashClave(clave);
     if (c.usuarioPorEmail.get(email)) {
       apuntarIntento(claveIp); // también cuenta: así no se pueden probar correos sin límite
-      throw new ErrorHttp(409, 'Ya hay una cuenta con ese correo. Prueba a entrar.');
+      // Mensaje genérico: no dice que ese correo tenga cuenta (auditoría del supervisor, fallo 7).
+      throw new ErrorHttp(409, MENSAJE_REGISTRO_FALLIDO);
     }
-    const hash = hashClave(clave);
     const usuarioId = enTransaccion(bd, () => {
       const r = c.usuarioNuevo.run(email, nombre, hash);
       const nuevoId = Number(r.lastInsertRowid);
@@ -462,6 +468,16 @@ export function crearServidor({ bd, publico, cookieSegura = false, detrasDeProxy
       categoriaId = cat.id;
     }
     return { tipo, importe_cent: importe, categoria_id: categoriaId, fecha: cuerpo.fecha, descripcion };
+  }
+
+  /**
+   * 409 si el usuario ya tiene otra categoría del mismo tipo que se llama igual sin contar mayúsculas, tildes ni
+   * espacios de más ("Mascotas", "mascotas" y "MÁSCOTAS" son la misma). `id` es la que se está editando (o null).
+   */
+  function nombreLibre(uid, tipo, nombre, id) {
+    const clave = nombreComparable(nombre);
+    const repetida = c.categorias.all(uid).some((k) => k.tipo === tipo && k.id !== id && nombreComparable(k.nombre) === clave);
+    if (repetida) throw new ErrorHttp(409, 'Ya tienes una categoría con ese nombre.');
   }
 
   function validarCategoria(cuerpo, nueva) {
@@ -665,6 +681,18 @@ function aId(valor) {
   if (!/^[1-9]\d{0,15}$/.test(texto)) return null;
   const n = Number(texto);
   return Number.isSafeInteger(n) ? n : null;
+}
+
+/** Respuesta del registro cuando no se puede crear la cuenta con ese correo (no dice si ya existe). */
+export const MENSAJE_REGISTRO_FALLIDO = 'No se ha podido crear la cuenta con esos datos. Si ya tienes cuenta, entra con tu correo y tu contraseña.';
+
+/**
+ * Nombre para comparar: sin tildes, sin mayúsculas, sin caracteres invisibles (de anchura cero) y con los espacios
+ * seguidos contados como uno. La ñ se conserva ("Año" y "Ano" son distintas).
+ */
+function nombreComparable(nombre) {
+  return String(nombre).replace(/\p{Cf}/gu, '').normalize('NFC').toLocaleLowerCase('es').split('ñ').map(textoPlano).join('ñ')
+    .replace(/\s+/g, ' ').trim();
 }
 
 /** Comprueba que existe (y es del usuario, porque las consultas filtran por él); si no, 404. */
