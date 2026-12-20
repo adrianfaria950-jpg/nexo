@@ -11,6 +11,8 @@ Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-AR
 ## 🤖 NEXO-T5 (corregir los 8 fallos de la auditoría de la app) — 20-12-2026, 01:28 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
 - RECIBIDO (01:28): orden del supervisor (por delegación de Adrian, 01:27), con el "adelante": tarea 5 de Nexo, un solo PR que corrige los 8 fallos de [AUDITORIA-app-nexo.md](PROPUESTAS/AUDITORIA-app-nexo.md), con pruebas para 1, 3, 6 y 7, prueba de navegador a 360 px para 2 y 4, capturas de antes y después, revisor-general + especialista-seguridad + especialista-usuario. Rama `claude/project-thread-101ssv`.
+- PR (01:34): [PR #6](https://github.com/adrianfaria950-jpg/nexo/pull/6) en borrador (commit 245da54), `npm test` 97 de 97. Los 8 fallos corregidos; pruebas nuevas en `tests/app-auditoria.test.mjs`.
+- PREGUNTA (01:34): "APROBADO EJECUCIÓN" de Adrian para Playwright y axe-core ([PROPUESTAS/NEXO-T5.md](PROPUESTAS/NEXO-T5.md) y en el PR). Solo la decide Adrian.
 
 ## 🤖 APP-NEXO (app de finanzas personales, prueba de comparación) — 19-12-2026, 23:13 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
