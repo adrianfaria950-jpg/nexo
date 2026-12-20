@@ -5,6 +5,9 @@
 
 const NS = 'http://www.w3.org/2000/svg';
 
+/** Milisegundos que el globo sigue abierto después de soltar el dedo (en el móvil). */
+export const CIERRE_TACTIL_MS = 1500;
+
 /** Crea un elemento SVG con atributos. */
 function svg(nombre, atributos = {}, hijos = []) {
   const e = document.createElementNS(NS, nombre);
@@ -71,6 +74,20 @@ export function evolucion(caja, meses, fmt) {
 
   let ancho = 0;
   let pendiente = 0;
+  let cerrarLuego = 0;
+  /** @type {SVGRectElement | null} */
+  let activa = null;
+  // Cierra el globo (y quita la columna marcada). En el móvil no hay "pointerleave" del ratón: se cierra al hacer
+  // scroll, al tocar fuera del gráfico y poco después de soltar el dedo (auditoría del supervisor, fallo 4).
+  const ocultar = () => {
+    clearTimeout(cerrarLuego);
+    globo.classList.remove('visible');
+    activa?.setAttribute('x', '-9999');
+  };
+  const alDesplazar = () => { if (globo.classList.contains('visible')) ocultar(); };
+  const alTocarFuera = (e) => { if (!zona.contains(/** @type {Node} */ (e.target))) alDesplazar(); };
+  window.addEventListener('scroll', alDesplazar, { passive: true, capture: true });
+  document.addEventListener('pointerdown', alTocarFuera, { passive: true });
   const observador = new ResizeObserver((entradas) => {
     const nuevo = Math.round(entradas[0].contentRect.width);
     if (nuevo === ancho || nuevo === 0) return;
@@ -98,7 +115,9 @@ export function evolucion(caja, meses, fmt) {
     const paso = an / meses.length;
     const anchoBarra = Math.max(3, Math.min(22, paso / 3.2));
 
-    const raiz = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, role: 'img', 'aria-label': 'Evolución mensual de ingresos, gastos y saldo' });
+    // role="group" (y no "img"): dentro hay zonas que se pueden pulsar, y un "img" no puede tener controles dentro
+    // (axe: nested-interactive, auditoría del supervisor, fallo 8).
+    const raiz = svg('svg', { viewBox: `0 0 ${ancho} ${alto}`, role: 'group', 'aria-label': 'Evolución mensual de ingresos, gastos y saldo' });
     const ejes = svg('g', { class: 'eje' });
     for (let i = 0; i <= 4; i++) {
       const v = minimo + ((maximo - minimo) * i) / 4;
@@ -116,7 +135,8 @@ export function evolucion(caja, meses, fmt) {
     });
     raiz.append(ejes);
 
-    const activa = svg('rect', { class: 'columna-activa', y: m.arriba, height: al, width: paso, x: -9999 });
+    clearTimeout(cerrarLuego);
+    activa = svg('rect', { class: 'columna-activa', y: m.arriba, height: al, width: paso, x: -9999 });
     raiz.append(activa);
 
     const barras = svg('g');
@@ -145,7 +165,8 @@ export function evolucion(caja, meses, fmt) {
       const r = svg('rect', { class: 'zona', x, y: m.arriba, width: paso, height: al, tabindex: 0, role: 'button',
         'aria-label': `${fmt.nombreMes(d.mes)}: ingresos ${fmt.euros(d.ingresos_cent)}, gastos ${fmt.euros(d.gastos_cent)}, saldo ${fmt.euros(d.saldo_cent)}` });
       const mostrar = () => {
-        activa.setAttribute('x', String(x));
+        clearTimeout(cerrarLuego);
+        activa?.setAttribute('x', String(x));
         globo.replaceChildren(h('strong', '', fmt.nombreMes(d.mes)));
         for (const [serie, v] of [['ingresos', d.ingresos_cent], ['gastos', d.gastos_cent], ['saldo', d.saldo_cent]]) {
           if (!visibles[serie]) continue;
@@ -163,12 +184,19 @@ export function evolucion(caja, meses, fmt) {
         globo.style.top = `${m.arriba + 8}px`;
         globo.classList.add('visible');
       };
-      const ocultar = () => { globo.classList.remove('visible'); activa.setAttribute('x', '-9999'); };
       r.addEventListener('pointerenter', mostrar);
       r.addEventListener('pointerdown', mostrar);
       r.addEventListener('focus', mostrar);
       r.addEventListener('blur', ocultar);
       r.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') ocultar(); });
+      // Con el dedo (o un lápiz), el globo se queda un momento al soltar y luego se cierra solo.
+      const soltar = (e) => {
+        if (e.pointerType === 'mouse') return;
+        clearTimeout(cerrarLuego);
+        cerrarLuego = setTimeout(ocultar, CIERRE_TACTIL_MS);
+      };
+      r.addEventListener('pointerup', soltar);
+      r.addEventListener('pointercancel', soltar);
       zonas.append(r);
     });
     raiz.append(zonas);
@@ -178,7 +206,44 @@ export function evolucion(caja, meses, fmt) {
     zona.replaceChildren(raiz, globo, resumenLector);
   }
 
-  return () => { observador.disconnect(); cancelAnimationFrame(pendiente); };
+  return () => {
+    observador.disconnect();
+    cancelAnimationFrame(pendiente);
+    clearTimeout(cerrarLuego);
+    window.removeEventListener('scroll', alDesplazar, { capture: true });
+    document.removeEventListener('pointerdown', alTocarFuera);
+  };
+}
+
+/** Punto de una circunferencia de radio `radio` en el ángulo `a`, con 2 decimales ("x,y"). */
+function punto(a, radio) {
+  // "-0.00" y "0.00" son el mismo punto: se escribe siempre "0.00" para poder comparar los textos.
+  const n = (v) => { const t = v.toFixed(2); return t === '-0.00' ? '0.00' : t; };
+  return `${n(Math.cos(a) * radio)},${n(Math.sin(a) * radio)}`;
+}
+
+/**
+ * Camino SVG de un trozo del anillo que empieza en el ángulo `inicio` y ocupa `fraccion` (0 a 1) de la vuelta, entre
+ * los radios `R` (fuera) y `r` (dentro), con el centro en 0,0.
+ * Un solo arco SVG no puede dar la vuelta entera: si empieza y acaba en el mismo punto, no se dibuja. Por eso, cuando
+ * el trozo es (casi) la vuelta entera, o cuando su principio y su final redondeados caerían en el mismo punto, se dibuja
+ * el anillo completo con dos medios arcos por fuera y dos por dentro (el hueco sale con fill-rule="evenodd").
+ * Auditoría del supervisor, fallo 3: al 99,999 % el arco desaparecía y salía un círculo lleno.
+ * @param {number} inicio ángulo en radianes
+ * @param {number} fraccion parte de la vuelta, de 0 a 1
+ * @param {number} R radio de fuera
+ * @param {number} r radio de dentro
+ * @returns {string}
+ */
+export function caminoTrozo(inicio, fraccion, R, r) {
+  const fin = inicio + fraccion * Math.PI * 2;
+  if (fraccion >= 0.9999 || (fraccion > 0.5 && punto(inicio, R) === punto(fin, R))) {
+    const medio = inicio + Math.PI;
+    return `M${punto(inicio, R)} A${R},${R} 0 1 1 ${punto(medio, R)} A${R},${R} 0 1 1 ${punto(inicio, R)} Z `
+      + `M${punto(inicio, r)} A${r},${r} 0 1 0 ${punto(medio, r)} A${r},${r} 0 1 0 ${punto(inicio, r)} Z`;
+  }
+  const grande = fin - inicio > Math.PI ? 1 : 0;
+  return `M${punto(inicio, R)} A${R},${R} 0 ${grande} 1 ${punto(fin, R)} L${punto(fin, r)} A${r},${r} 0 ${grande} 0 ${punto(inicio, r)} Z`;
 }
 
 /**
@@ -199,7 +264,7 @@ export function donut(caja, datos, fmt) {
 
   const R = 100;
   const r = 64;
-  const raiz = svg('svg', { viewBox: '0 0 220 220', role: 'img', 'aria-label': `Gastos por categoría: total ${fmt.euros(total)}` });
+  const raiz = svg('svg', { viewBox: '0 0 220 220', role: 'group', 'aria-label': `Gastos por categoría: total ${fmt.euros(total)}` });
   const g = svg('g', { transform: 'translate(110 110)' });
   const lista = h('ul', 'lista-leyenda');
   /** @type {Array<{trozo: SVGPathElement, boton: HTMLButtonElement}>} */
@@ -219,13 +284,10 @@ export function donut(caja, datos, fmt) {
   let angulo = -Math.PI / 2;
   datos.forEach((d, i) => {
     const fraccion = total ? d.total_cent / total : 0;
-    // Un arco SVG no puede cerrar la vuelta entera: un trozo del 100 % se dibuja hasta el 99,999 %.
-    const fin = angulo + Math.min(fraccion, 0.99999) * Math.PI * 2;
-    const grande = fin - angulo > Math.PI ? 1 : 0;
-    const p = (a, radio) => `${(Math.cos(a) * radio).toFixed(2)},${(Math.sin(a) * radio).toFixed(2)}`;
-    const camino = `M${p(angulo, R)} A${R},${R} 0 ${grande} 1 ${p(fin, R)} L${p(fin, r)} A${r},${r} 0 ${grande} 0 ${p(angulo, r)} Z`;
+    const fin = angulo + fraccion * Math.PI * 2;
+    const camino = caminoTrozo(angulo, fraccion, R, r);
     const porcentaje = Math.round(fraccion * 1000) / 10;
-    const trozo = svg('path', { d: camino, fill: d.color, tabindex: 0, role: 'button',
+    const trozo = svg('path', { d: camino, fill: d.color, 'fill-rule': 'evenodd', tabindex: 0, role: 'button',
       'aria-label': `${d.categoria}: ${fmt.euros(d.total_cent)}, ${porcentaje.toLocaleString('es-ES')} %` });
     trozo.addEventListener('pointerenter', () => enfocar(i));
     trozo.addEventListener('pointerdown', () => enfocar(i));

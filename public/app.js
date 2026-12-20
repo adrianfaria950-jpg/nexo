@@ -509,7 +509,8 @@ async function vistaTransacciones() {
     const hayFiltros = ['q', 'tipo', 'categoria', 'desde', 'hasta', 'min', 'max'].some((k) => f[k] !== '');
     quitarFiltros.hidden = !hayFiltros;
     const irA = (n) => { f.pagina = n; pintarLista().then(() => window.scrollTo(0, 0)).catch((err) => avisar(err.message, true)); };
-    zonaLista.replaceChildren(
+    // replaceChildren convierte un null en el texto "null": la paginación solo se añade si hay más de una página.
+    zonaLista.replaceChildren(...[
       el('div', { class: 'totales', role: 'status' },
         el('span', {}, el('strong', { text: datos.total.toLocaleString('es-ES') }), datos.total === 1 ? ' transacción' : ' transacciones'),
         el('span', {}, 'Ingresos: ', el('strong', { class: 'positivo', text: fmt.euros(datos.ingresos_cent) })),
@@ -520,7 +521,8 @@ async function vistaTransacciones() {
       paginas > 1 ? el('div', { class: 'paginacion' },
         el('button', { type: 'button', class: 'btn btn-pequeno', disabled: datos.pagina <= 1, on: { click: () => irA(datos.pagina - 1) } }, icono('izquierda'), 'Anterior'),
         el('span', { text: `Página ${datos.pagina} de ${paginas}` }),
-        el('button', { type: 'button', class: 'btn btn-pequeno', disabled: datos.pagina >= paginas, on: { click: () => irA(datos.pagina + 1) } }, 'Siguiente', icono('derecha'))) : null);
+        el('button', { type: 'button', class: 'btn btn-pequeno', disabled: datos.pagina >= paginas, on: { click: () => irA(datos.pagina + 1) } }, 'Siguiente', icono('derecha'))) : null,
+    ].filter(Boolean));
   }
 
   const buscador = el('input', { class: 'entrada', type: 'search', placeholder: 'Buscar por descripción o categoría', value: f.q, 'aria-label': 'Buscar', maxlength: 100,

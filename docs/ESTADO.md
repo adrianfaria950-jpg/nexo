@@ -2,7 +2,7 @@
 
 Historial del proyecto: se actualiza al terminar cada tarea.
 
-**Última actualización:** 19-12-2026, 23:29
+**Última actualización:** 20-12-2026, 01:33
 
 ## Tareas
 
@@ -17,11 +17,16 @@ Historial del proyecto: se actualiza al terminar cada tarea.
   presupuestos mensuales; objetivos de ahorro; historial con buscador y filtros; CSV; SQLite; datos separados por
   usuario; modo claro y oscuro. `npm test` 91 de 91 y recorrido en navegador (`scripts/capturas-navegador.mjs`) con
   capturas en la rama `buzon` (`buzon/CAPTURAS/app-nexo/`). Despliegue preparado (`render.yaml`, `docs/DESPLIEGUE.md`),
-  sin publicar. En curso (PR #5).
+  sin publicar. Terminada y fusionada (PR #5).
+- Tarea 5: corregir los 8 fallos de la auditoría del supervisor (`buzon/PROPUESTAS/AUDITORIA-app-nexo.md`): "null"
+  bajo la lista, espacio para el botón "+" en el móvil, anillo al 100 %, globo del gráfico en el móvil, contraste AA en
+  modo claro, categorías repetidas sin distinguir mayúsculas ni tildes, registro que no dice si un correo tiene cuenta
+  y `nested-interactive` de los gráficos. Pruebas nuevas en `tests/app-auditoria.test.mjs` y en el recorrido del
+  navegador (sección de 360 px). En curso (PR de la rama `claude/project-thread-101ssv`).
 
 ## Próximo paso
 
-Revisión y fusión del PR de la tarea 4 (lo fusiona Adrian). Para verla en el móvil, Adrian decide si la publica en
+Revisión y fusión del PR de la tarea 5 (lo fusiona Adrian). Sigue pendiente de Adrian decidir si publica la app en
 Render (gratis, pero los datos se borran tras 15 minutos sin uso) o la prueba en su ordenador (`docs/DESPLIEGUE.md`).
 
 ### Revisores por PR
