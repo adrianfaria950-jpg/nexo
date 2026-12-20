@@ -8,6 +8,10 @@ Lo más nuevo va arriba. Lo antiguo se mueve al archivo, entero, y no se borra.
 
 Entradas terminadas (TERMINADO o FUSIONADO): [buzon/ESTADO-ARCHIVO.md](ESTADO-ARCHIVO.md), enteras y sin borrar nada. Aquí solo quedan los avisos, las tareas abiertas y las de un PR que sigue abierto.
 
+## 🤖 NEXO-T5 (corregir los 8 fallos de la auditoría de la app) — 20-12-2026, 01:28 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
+
+- RECIBIDO (01:28): orden del supervisor (por delegación de Adrian, 01:27), con el "adelante": tarea 5 de Nexo, un solo PR que corrige los 8 fallos de [AUDITORIA-app-nexo.md](PROPUESTAS/AUDITORIA-app-nexo.md), con pruebas para 1, 3, 6 y 7, prueba de navegador a 360 px para 2 y 4, capturas de antes y después, revisor-general + especialista-seguridad + especialista-usuario. Rama `claude/project-thread-101ssv`.
+
 ## 🤖 APP-NEXO (app de finanzas personales, prueba de comparación) — 19-12-2026, 23:13 (hora de Madrid; sacada con `TZ=Europe/Madrid date`)
 
 - RECIBIDO (23:13): orden del supervisor (por delegación de Adrian, 23:13) con la instrucción literal de Adrian: crear desde cero la app web de finanzas personales "Nexo" (registro y sesión, panel, transacciones, categorías, gráficos, presupuestos, objetivos, historial con filtros, CSV, base de datos, datos separados por usuario, modo claro y oscuro). "Adelante" para todo; una sola pregunta al final. Lista para desplegar, sin publicar.
